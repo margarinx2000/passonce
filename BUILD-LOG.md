@@ -513,6 +513,102 @@ filer-pays-filer pre-check leg, Mantri's narration + video, the
 kickoff-dashboard prize re-verification, and the Uniswap API key
 (account step above).
 
+## Verified prize structure adjustments — 3 Dec 2026
+
+Built against the VERIFIED Agentic Markets prize structure (top of
+`~/workspace/ethglobal/PRIZES.md`, Medalist mirror crawled 3 Dec
+08:25 UTC), which supersedes the ETHOnline-derived splits this build
+was originally aimed at. Three adjustments:
+
+### 1. Revenue & cost ledger on HCS (Hedera "Most Profitable Agent")
+
+- `src/ledger.mjs`: ledger entries (`type: "ledger"`, kinds
+  `fee-income` / `bounty-payout` / `network-fee` / `conversion`) are
+  written to the SAME public topic as the verdicts,
+  **0.0.11710053**, by an `HcsLedgerLog` injected into the Desk
+  alongside the verdict log. `Desk.submit` books the settled fee on
+  settle, the bounty plus the payout transfer's network fee on a
+  first pass, and the verdict publication fee after the HCS append;
+  `topUpPool` books conversions. The fees come from the transactions'
+  own records (`HcsVerdictLog.append` and `HederaPayout.pay` now
+  return `feeTinybar`, best-effort via `getRecord`).
+- Measured live network fees (this run): chunked verdict publication
+  **1,625,297 tinybar**, bounty transfer **203,588 tinybar**, one
+  ledger entry **696,357 tinybar** (mirror `charged_tx_fee` for tx
+  `0.0.11682288-1796286779-243020356`). A ledger entry does not book
+  its own publication fee (infinite regress); the README says so.
+- The directory page (server) gained a "Revenue & cost ledger"
+  section, chain-read via `fetchHcsLedger` (`src/hcsread.mjs`), with
+  earned/spent/net totals recomputed from the rows shown.
+- **Live re-run of the full demo** (`node scripts/demo-ens.mjs`, all
+  expectations PASS, including the new ledger assertions):
+  - sloppy (record {1,0} → watched) messy filing rejected, fee
+    150,000 tinybar, settlement `0.0.7162784@1796286777.626448488`,
+    verdict at HCS seq 14; ENS record → {2,0}.
+  - careful clean filing, first pass at standard pricing: fee
+    100,000, settlement `0.0.7162784@1796286835.247489679`, bounty
+    5,000,000 via `0.0.11682288@1796286851.003390282`, verdict seq 20;
+    ENS record → {3,3} trusted.
+  - careful second clean filing at trusted repricing: fee 50,000,
+    settlement `0.0.7162784@1796286876.249943326`, bounty 6,250,000
+    via `0.0.11682288@1796286884.035082824`, verdict seq 26; ENS
+    record → {4,4}.
+  - **10 ledger entries** landed at HCS seqs **13, 16, 17, 18, 19,
+    22, 23, 24, 25, 28** (read back with `fetchHcsLedger`): 3×
+    fee-income (150,000 + 100,000 + 50,000), 2× bounty-payout
+    (5,000,000 + 6,250,000), 5× network-fee (3× 1,625,297 verdict
+    publications + 2× 203,588 payout transfers). Totals: **earned
+    300,000, spent 16,533,067, net −16,233,067 tinybar**.
+  - Balances after (mirror node): desk 0.0.11682288 =
+    97,716,822,551 tinybar; careful 0.0.11710035 = 1,027,000,000;
+    sloppy 0.0.11710041 = 999,500,000.
+  - Server page verified against the live deployment: `GET /`
+    renders the ledger section from the chain with totals **0.003 /
+    0.16533067 / −0.16233067 HBAR**.
+- **Known qualification gap (not closed by this work):** the track
+  requires revenue from counterparties other than the builder; all
+  demo filers are still builder-operated. The ledger now makes the
+  revenue auditable, but at least one filing paid from a
+  non-builder account (PRIZES.md Plan A/B) is still owed.
+
+### 2. Public live directory page (ENS qualification: working live demo)
+
+- `docs/index.html` + `docs/directory.js`: a static version of the
+  directory that reads EVERYTHING client-side — verdict wall, ledger
+  and balances from the Hedera mirror node; desk rules and filer
+  records from ENSv2 Sepolia via public-RPC `eth_call` (registry →
+  resolver → ENSIP-10 `resolve`). No server, no keys, no CDN: the
+  keccak-256 / namehash / DNS / minimal-ABI code is self-contained
+  and unit-tested against viem (`test/static-page.test.mjs`),
+  including a check that the page's embedded checklist hashes to the
+  desk's published checklist hash; the page itself re-verifies that
+  hash in the browser and says whether it matches.
+- Live smoke of the exact browser code from Node: desk rules read
+  (checklist hash `70d99485…`, fee schedule, topic, pool token),
+  careful {4,4} trusted, sloppy {1,0} watched (pre-rerun values), 6
+  verdicts reassembled, desk balance read.
+- **Publishing state: PREPARED, NOT PUBLISHED.** This repo currently
+  has no git remote and is not public. GitHub Pages needs the owner
+  to make the repo public and enable Pages (source: `docs/` on the
+  default branch). Per instructions this session did NOT make the
+  repo public; everything is in place for a one-click enable.
+
+### 3. README economic model (Hedera qualification)
+
+- New `## Economic model` section in README.md: how the desk earns
+  (metered x402 fees), what it spends (bounties, its own network
+  fees, conversion), the tier ladder's price effects, the
+  demo-period numbers from the live run above (including the
+  deliberate deficit, stated plainly), and where every number can
+  be verified (HashScan topic + account links, ENS name, directory
+  URL placeholder).
+
+Tests: **62/62 pass** (48 baseline + 4 ledger core + 2 desk ledger
+integration + 1 directory ledger render + 7 static-page). Commits:
+`589ccf7` ledger core, `600af9c` desk wiring + page section,
+`cce0c5f` static page, `8972ad3` live-run fixes, plus this docs
+commit.
+
 ## What the live Day-1 gate must provide
 
 The code reads everything below from `.env` (mode 600, gitignored). Until

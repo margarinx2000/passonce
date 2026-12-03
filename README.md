@@ -63,6 +63,8 @@ runs end to end with no funds and goes live leg by leg:
 | `src/verdictlog.mjs` | append verdict | MemoryVerdictLog | HcsVerdictLog (Hiero SDK topic submit) |
 | `src/payout.mjs` | pay bounty | MockPayout | HederaPayout (testnet HBAR transfer) |
 | `src/tiers.mjs` | first-pass record | MemoryTierStore | EnsTierStore (integration points marked, Day 2) |
+| `src/ledger.mjs` | revenue/cost ledger | MemoryLedgerLog | HcsLedgerLog (same HCS topic as the verdicts) |
+| `src/hcsread.mjs` | read the wall + books back | — | Hedera mirror node (chunk reassembly) |
 | `src/swap.mjs` | convert fees | MockConverter | UniswapConverter (integration points marked, Day 3) |
 | `src/checklist.mjs` + `src/validator.mjs` | the published checklist and its deterministic judge | — | — |
 | `src/fees.mjs` | fee schedule, tier ladder, per-item metering | — | — |
@@ -88,6 +90,87 @@ x402 v2, Hedera `exact` scheme, settled through Blocky402 on
 4. The verdict is appended to the public log with every failed item named.
    A first-pass acceptance triggers the bounty payout and updates the
    filer's first-pass record, which reprices its next submission.
+
+## Economic model
+
+The desk is an agent with its own Hedera account
+([0.0.11682288](https://hashscan.io/testnet/account/0.0.11682288)) that
+both earns and spends, and it publishes its books: every economic event
+below is written to the same public HCS topic as the verdicts
+([topic 0.0.11710053](https://hashscan.io/testnet/topic/0.0.11710053),
+messages with `type: "ledger"`), so the revenue and cost ledger can be
+audited from the mirror node alone. The directory page (server-rendered
+at `GET /`, or the static copy in `docs/`) reads the ledger back from
+the chain and shows the running totals.
+
+**How the desk earns.** Metered x402 submission fees, settled through
+the Blocky402 facilitator in HBAR: a 20,000-tinybar handling base plus
+10,000 tinybar per checklist item validated (8 items → 100,000 tinybar
+at the standard tier). Fees are income from the filers who submit, and
+each one is booked with its settlement transaction id.
+
+**What the desk spends.**
+- *First-pass bounties* — the big line: 5,000,000 tinybar (0.05 HBAR)
+  base per application that passes every checklist item on its first
+  submission, scaled by the filer's tier (below). Booked with the
+  payout transaction id.
+- *Its own input costs* — the Hedera network fees for the desk's own
+  transactions: publishing a verdict to HCS (measured 1,625,297
+  tinybar for a chunked verdict in the live run), the bounty transfer
+  itself (203,588 tinybar), and the record lookups behind them. Each
+  is booked as a `network-fee` entry naming the transaction that
+  incurred it. Two honest exclusions: a ledger entry does not book its
+  own publication fee (infinite regress — measured 696,357 tinybar
+  ≈ 0.007 HBAR per entry, visible in the desk account's HashScan
+  history), and ENS record writes are paid in Sepolia ETH gas by the
+  ENS owner wallet, so they are not part of this HBAR ledger.
+- *Fee conversion* — the desk converts a tranche of accumulated fee
+  income into the bounty pool's payout token via a Uniswap swap
+  (the Day-3 leg). A treasury move, booked as `conversion`, counted
+  neither as revenue nor as cost.
+
+**The tier ladder's effect on price.** A filer's first-pass record
+(attempts, first passes) lives on its ENS subname and sets its tier;
+the desk reads it at submission time:
+
+| Tier | Condition | Fee | Bounty |
+|---|---|---|---|
+| new | no submissions yet | 1.0× | 1.0× |
+| standard | first-pass rate ≥ 0.5 | 1.0× | 1.0× |
+| trusted | rate ≥ 0.8 and attempts ≥ 3 | 0.5× | 1.25× |
+| watched | rate < 0.5 | 1.5× | 0.75× |
+
+Sloppy filers pay more per filing and earn less per success; proven
+filers file at half price and earn a quarter more. The repricing is
+visible in the demo: the careful filer's second filing is quoted from
+its updated ENS record at 50,000 tinybar with a 6,250,000-tinybar
+bounty, immediately after its first pass at 100,000 / 5,000,000.
+
+**Demo-period numbers (live run, 3 Dec 2026).** The desk pre-funds the
+bounty pool with 0.1 HBAR of its own float, and in the demo period it
+runs at a deliberate deficit: **earned 0.003 HBAR** (three settled
+fees) against **spent 0.16533067 HBAR** (11,250,000 tinybar of
+bounties + 5,283,067 tinybar of network fees), net **−0.16233067
+HBAR**. That is the design, stated plainly rather than hidden: the
+bounty is the institution paying for first-time-correct filings —
+cheaper than staff re-processing rejected paperwork — and the fees
+recover part of the cost. The ledger's job is to make that subsidy
+explicit and auditable, per transaction.
+
+**Where every number can be verified.**
+- Verdicts + ledger: [HashScan topic 0.0.11710053](https://hashscan.io/testnet/topic/0.0.11710053)
+  (also readable via the mirror node REST API).
+- Desk account and its full transaction history:
+  [HashScan account 0.0.11682288](https://hashscan.io/testnet/account/0.0.11682288).
+- Desk rules and filer records: ENS name `berkasbenar.eth` on Sepolia
+  ENSv2 (text records `berkasbenar.checklist-hash`,
+  `berkasbenar.fee-schedule`, `berkasbenar.hcs-topic`,
+  `berkasbenar.pool-token`; filer records on `careful.` /
+  `sloppy.berkasbenar.eth`).
+- Public directory (live data, no server): `docs/` in this repo,
+  published via GitHub Pages at
+  `https://<github-owner>.github.io/berkasbenar/` once the repo is
+  public (placeholder — set the real URL when Pages is enabled).
 
 ## License
 
