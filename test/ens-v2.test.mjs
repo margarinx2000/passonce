@@ -5,6 +5,7 @@ import {
   createEnsV2Client,
   parseEnsV2Name,
   proxySalt,
+  factoryAbi,
   SEPOLIA_ENS_V2,
   REGISTRY_ROLES,
   REGISTRATION_ROLE_BITMAP,
@@ -71,6 +72,17 @@ test('parseEnsV2Name splits the two supported shapes and refuses deeper names', 
 test('proxy salts are deterministic per purpose and distinct', () => {
   assert.equal(proxySalt('user-registry'), proxySalt('user-registry'));
   assert.notEqual(proxySalt('user-registry'), proxySalt('permissioned-resolver'));
+});
+
+test('factory prediction takes (deployer, salt), NOT the implementation', () => {
+  // VerifiableFactory.predictProxyAddress(address deployer, uint256 salt):
+  // the CREATE2 salt is keccak256(abi.encode(deployer, salt)) and the
+  // address is implementation-independent. Passing an implementation
+  // address as the first argument predicts a phantom address (this exact
+  // mistake failed the first live setup run; the deployed proxy landed
+  // elsewhere). Pin the parameter names so the ABI cannot drift back.
+  const predict = factoryAbi.find((e) => e.name === 'predictProxyAddress');
+  assert.deepEqual(predict.inputs.map((i) => i.name), ['deployer', 'salt']);
 });
 
 test('DNS wire encoding used for resolver calls is the canonical packet form', () => {

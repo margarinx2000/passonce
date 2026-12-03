@@ -203,7 +203,7 @@ export const factoryAbi = [
   {
     type: 'function', name: 'predictProxyAddress', stateMutability: 'view',
     inputs: [
-      { name: 'implementation', type: 'address' },
+      { name: 'deployer', type: 'address' },
       { name: 'salt', type: 'uint256' },
     ],
     outputs: [{ type: 'address' }],
@@ -315,17 +315,23 @@ export function createEnsV2Client({ rpcUrl, privateKey, contracts = SEPOLIA_ENS_
     return { registry: subregistry, label: parsed.label, parsed };
   }
 
-  /** Deterministic addresses of the desk's two infra proxies (deployed or not). */
+  /**
+   * Deterministic addresses of the desk's two infra proxies (deployed or
+   * not). NOTE: VerifiableFactory.predictProxyAddress takes the DEPLOYER
+   * (not the implementation) — the CREATE2 salt is
+   * keccak256(abi.encode(deployer, salt)) and the address is independent
+   * of the implementation, so each purpose needs its own salt.
+   */
   async function infraAddresses() {
     if (!account) throw new Error('ENSv2 client has no account configured (needed to predict proxy addresses)');
-    const predict = (impl, salt) =>
+    const predict = (salt) =>
       publicClient.readContract({
         address: contracts.verifiableFactory, abi: factoryAbi,
-        functionName: 'predictProxyAddress', args: [impl, salt], account: account.address,
+        functionName: 'predictProxyAddress', args: [account.address, salt],
       });
     const [subregistry, resolver] = await Promise.all([
-      predict(contracts.userRegistryImpl, proxySalt('user-registry')),
-      predict(contracts.permissionedResolverImpl, proxySalt('permissioned-resolver')),
+      predict(proxySalt('user-registry')),
+      predict(proxySalt('permissioned-resolver')),
     ]);
     return { subregistry, resolver };
   }
@@ -503,11 +509,11 @@ export function createEnsV2Client({ rpcUrl, privateKey, contracts = SEPOLIA_ENS_
 
     /** Register price in payment-token units (MockUSDC, 6 decimals) — NOT wei. */
     async rentPriceWei(label, durationSec) {
-      const price = await publicClient.readContract({
+      const [base, premium] = await publicClient.readContract({
         address: contracts.ethRegistrar, abi: registrarAbi, functionName: 'getRegisterPrice',
         args: [label, BigInt(durationSec), contracts.paymentToken],
       });
-      return price.base + price.premium;
+      return base + premium;
     },
 
     /**
