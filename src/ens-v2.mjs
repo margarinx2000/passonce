@@ -8,6 +8,7 @@ import {
   parseEventLogs,
   keccak256,
   toBytes,
+  bytesToHex,
   getAddress,
 } from 'viem';
 import { sepolia } from 'viem/chains';
@@ -259,6 +260,16 @@ const erc20Abi = parseAbi([
 export const proxySalt = (purpose) => BigInt(keccak256(toBytes(`berkasbenar:${purpose}:v1`)));
 
 /**
+ * DNS wire encoding of a name as a hex string. viem's packetToBytes
+ * returns a Uint8Array, but this viem version's ABI encoder mangles a
+ * raw Uint8Array passed to a `bytes` parameter (it stringifies the
+ * array into comma-joined decimals inside the calldata, which the RPC
+ * then rejects as invalid hex — this failed the first desk-rules write
+ * in the live setup run). Always convert to hex before encoding.
+ */
+export const dnsEncodedName = (name) => bytesToHex(packetToBytes(name));
+
+/**
  * Split the names this client serves: `<label>.eth` (an entry in the ETH
  * Registry) and `<sub>.<label>.eth` (an entry in that name's UserRegistry).
  * Anything deeper throws: the desk's directory only ever uses these two
@@ -448,7 +459,7 @@ export function createEnsV2Client({ rpcUrl, privateKey, contracts = SEPOLIA_ENS_
         abi: textProfileAbi, functionName: 'text', args: [namehash(name), key],
       });
       const result = await publicClient.readContract({
-        address: resolver, abi: resolverAbi, functionName: 'resolve', args: [packetToBytes(name), data],
+        address: resolver, abi: resolverAbi, functionName: 'resolve', args: [dnsEncodedName(name), data],
       });
       const value = decodeFunctionResult({ abi: textProfileAbi, functionName: 'text', data: result });
       return value === '' ? null : value;
@@ -459,14 +470,14 @@ export function createEnsV2Client({ rpcUrl, privateKey, contracts = SEPOLIA_ENS_
       const resolver = (await this.resolverFor(name)) ?? (await infraAddresses()).resolver;
       return writeAndWait({
         address: resolver, abi: resolverAbi, functionName: 'setText',
-        args: [packetToBytes(name), key, value],
+        args: [dnsEncodedName(name), key, value],
       });
     },
 
     /** Write several text records on one name in a single transaction (resolver multicall). */
     async setTexts(name, entries) {
       const resolver = (await this.resolverFor(name)) ?? (await infraAddresses()).resolver;
-      const dnsName = packetToBytes(name);
+      const dnsName = dnsEncodedName(name);
       const data = entries.map(([key, value]) =>
         encodeFunctionData({ abi: resolverAbi, functionName: 'setText', args: [dnsName, key, value] }),
       );

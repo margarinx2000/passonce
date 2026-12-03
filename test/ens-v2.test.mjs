@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { packetToBytes } from 'viem/ens';
+import { encodeFunctionData, parseAbi } from 'viem';
 import {
   createEnsV2Client,
+  dnsEncodedName,
   parseEnsV2Name,
   proxySalt,
   factoryAbi,
@@ -96,6 +98,21 @@ test('DNS wire encoding used for resolver calls is the canonical packet form', (
     0,
   ];
   assert.deepEqual([...bytes], expected);
+});
+
+test('dnsEncodedName hex-encodes the packet so ABI encoding stays valid hex', () => {
+  // Regression: passing packetToBytes' Uint8Array straight into a
+  // `bytes` argument makes this viem version emit comma-joined decimal
+  // text inside the calldata (RPC: "cannot unmarshal invalid hex
+  // string"), which killed the first live desk-rules write. The client
+  // must hand the encoder a hex string instead.
+  assert.equal(dnsEncodedName('berkasbenar.eth'), '0x0b6265726b617362656e61720365746800');
+  const abi = parseAbi(['function setText(bytes name, string key, string value)']);
+  const data = encodeFunctionData({
+    abi, functionName: 'setText', args: [dnsEncodedName('berkasbenar.eth'), 'k', 'v'],
+  });
+  assert.match(data, /^0x[0-9a-f]+$/);
+  assert.ok(data.includes('0b6265726b617362656e61720365746800'));
 });
 
 test('factory selects the client implementation by mode', () => {
