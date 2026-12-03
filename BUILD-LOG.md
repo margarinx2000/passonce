@@ -24,7 +24,38 @@ Submit before 7 Dec 00:00 WIB.
 
 ### Stubbed / waiting on the live Day-1 gate
 
-_(exact list at the bottom of this file)_
+- Facilitator: local mock is the default. `HttpFacilitator` (Blocky402) is
+  implemented; a live verify/settle round trip needs real testnet accounts
+  (list below). The live `/supported` readout is already confirmed:
+  `npm run supported` → `hedera:testnet` present, feePayer `0.0.7162784`.
+- Verdict log: in-memory by default. `HcsVerdictLog` is code-complete and
+  goes live when `HCS_TOPIC_ID` + the desk operator key exist.
+- Payout: mock by default. `HederaPayout` is code-complete and goes live
+  with `PAYOUT_MODE=hedera` + the desk account.
+- Tier store: in-memory. `EnsTierStore` throws `NotConfigured` with the ENS
+  integration points marked in `src/tiers.mjs` (Day 2 leg).
+- Fee conversion: mock. `UniswapConverter` throws `NotConfigured` with the
+  Trading API integration points marked in `src/swap.mjs` (Day 3 leg).
+- Directory page: `GET /` serves the directory as JSON; the human-readable
+  page is a Day-3 (5 Dec) polish item.
+
+### Verification (3 Dec, this session)
+
+- `npm test` → 10/10 pass (validator determinism, fee-band derivation,
+  checklist hash stability, tier ladder, per-item metering, tier pricing).
+- `npm run demo` → full spine over real HTTP, all expectations PASS:
+  sloppy application rejected with exactly the 5 broken items named, fee
+  metered at 100,000 tinybar (20,000 base + 8 × 10,000 items); fixed
+  resubmission accepted with no bounty and repriced at the "watched" tier
+  (150,000 tinybar); careful filer accepted first-pass and paid the
+  5,000,000-tinybar bounty; fee conversion topped the pool up; all 3
+  verdicts on the public wall.
+- `npm start` smoke test: `GET /checklist` serves the published checklist
+  (hash `70d99485…`), unpaid `POST /applications` returns 402 with a
+  well-formed `PAYMENT-REQUIRED` header.
+- One real bug found and fixed along the way: SDK 2.90's `hbarTransfers`
+  is an `ObjectMap` with no `forEach`; the mock facilitator now reads it
+  via `keys()`/`get()` (commit `f9cdee8`).
 
 ## What the live Day-1 gate must provide
 
