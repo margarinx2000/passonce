@@ -12,6 +12,12 @@ export function loadEnv(path = new URL('../.env', import.meta.url).pathname) {
       if (m && !(m[1] in process.env)) process.env[m[1]] = m[2];
     }
   }
+  // Filer id -> ENS subname label under the desk's parent name. The demo
+  // filers are labelled "careful" and "sloppy" (careful.<desk>.eth etc.).
+  const ensFilerLabels = {};
+  if (process.env.FILER_CAREFUL_ACCOUNT_ID) ensFilerLabels[process.env.FILER_CAREFUL_ACCOUNT_ID] = 'careful';
+  if (process.env.FILER_SLOPPY_ACCOUNT_ID) ensFilerLabels[process.env.FILER_SLOPPY_ACCOUNT_ID] = 'sloppy';
+
   return {
     deskAccountId: process.env.DESK_ACCOUNT_ID || '0.0.700000',
     deskPrivateKey: process.env.DESK_PRIVATE_KEY || '',
@@ -21,5 +27,11 @@ export function loadEnv(path = new URL('../.env', import.meta.url).pathname) {
     hcsTopicId: process.env.HCS_TOPIC_ID || '',
     payoutMode: process.env.PAYOUT_MODE || 'mock',
     port: Number(process.env.PORT || 4021),
+    // ENS leg (Day 2): TIER_MODE=ens prices filers from their ENS records.
+    tierMode: process.env.TIER_MODE || 'memory',
+    ensRpcUrl: process.env.ENS_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
+    ensOwnerPrivateKey: process.env.ENS_OWNER_PRIVATE_KEY || '',
+    ensDeskName: process.env.ENS_DESK_NAME || 'berkasbenar.eth',
+    ensFilerLabels,
   };
 }

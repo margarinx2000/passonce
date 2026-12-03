@@ -4,9 +4,10 @@ import { Desk } from './desk.mjs';
 import { HttpFacilitator, MockFacilitator } from './facilitator.mjs';
 import { createVerdictLog } from './verdictlog.mjs';
 import { createPayout } from './payout.mjs';
-import { MemoryTierStore } from './tiers.mjs';
+import { MemoryTierStore, EnsTierStore } from './tiers.mjs';
+import { createEnsClient } from './ens.mjs';
 import { MockConverter } from './swap.mjs';
-import { publishedChecklist } from './checklist.mjs';
+import { publishedChecklist, checklistHash } from './checklist.mjs';
 import { FEE_SCHEDULE } from './fees.mjs';
 
 /**
@@ -26,6 +27,33 @@ import { FEE_SCHEDULE } from './fees.mjs';
  * which registers the demo filers' keys in-process.
  */
 
+/**
+ * Build the tier store for the configured mode. TIER_MODE=ens is the
+ * product form: filer records and the desk's own rules live on ENS
+ * (Sepolia). A filer id with no configured subname label, or a missing ENS
+ * owner key, fails loudly here rather than degrading to local state.
+ */
+export function buildTierStoreFromEnv(env) {
+  if (env.tierMode !== 'ens') return new MemoryTierStore();
+  if (!env.ensOwnerPrivateKey) {
+    throw new Error('TIER_MODE=ens but ENS_OWNER_PRIVATE_KEY is not set in .env');
+  }
+  const client = createEnsClient({ rpcUrl: env.ensRpcUrl, privateKey: env.ensOwnerPrivateKey });
+  const filerNameFor = (filerId) => {
+    const label = env.ensFilerLabels[filerId];
+    if (!label) {
+      throw new Error(`no ENS subname configured for filer ${filerId} (see ENS filer labels in config.mjs)`);
+    }
+    return `${label}.${env.ensDeskName}`;
+  };
+  return new EnsTierStore({
+    deskEnsName: env.ensDeskName,
+    filerNameFor,
+    client,
+    knownFilerIds: Object.keys(env.ensFilerLabels),
+  });
+}
+
 export function buildDeskFromEnv(env) {
   const facilitator =
     env.facilitatorMode === 'http'
@@ -41,10 +69,20 @@ export function buildDeskFromEnv(env) {
       operatorKey: env.deskPrivateKey,
     }),
     payout: createPayout({ mode: env.payoutMode, accountId: env.deskAccountId, privateKey: env.deskPrivateKey }),
-    tierStore: new MemoryTierStore(),
+    tierStore: buildTierStoreFromEnv(env),
     converter: new MockConverter(),
     initialPoolTinybar: 10_000_000, // desk pre-funds the pool with 0.1 HBAR of float
   });
+}
+
+/**
+ * In ENS mode the desk must prove, before serving anyone, that the rules
+ * published on its ENS name match the code it is running. Throws (loudly)
+ * when the records are absent or diverge.
+ */
+export async function assertEnsDeskRules(desk) {
+  if (typeof desk.tierStore.assertDeskRules !== 'function') return null;
+  return desk.tierStore.assertDeskRules({ checklistHash: checklistHash(), feeSchedule: FEE_SCHEDULE });
 }
 
 const b64 = (obj) => Buffer.from(JSON.stringify(obj), 'utf8').toString('base64');
@@ -111,9 +149,20 @@ export function createDeskServer(desk) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const env = loadEnv();
   const desk = buildDeskFromEnv(env);
+  if (env.tierMode === 'ens') {
+    // The desk reads its own rules back from its ENS name before serving:
+    // absent or mismatched records are a hard stop, not a fallback.
+    try {
+      const rules = await assertEnsDeskRules(desk);
+      console.log(`ENS desk rules verified on ${env.ensDeskName}: checklist ${rules.checklistHash.slice(0, 12)}…, HCS topic ${rules.hcsTopic}, pool token ${rules.poolToken}`);
+    } catch (err) {
+      console.error(`FATAL: cannot verify desk rules on ENS name ${env.ensDeskName}: ${err.message}`);
+      process.exit(1);
+    }
+  }
   const server = createDeskServer(desk);
   server.listen(env.port, () => {
     console.log(`BerkasBenar desk "${env.deskName}" listening on http://localhost:${env.port}`);
-    console.log(`facilitator mode: ${env.facilitatorMode}, payout mode: ${env.payoutMode}, HCS topic: ${env.hcsTopicId || '(in-memory log)'}`);
+    console.log(`facilitator mode: ${env.facilitatorMode}, payout mode: ${env.payoutMode}, tier mode: ${env.tierMode}, HCS topic: ${env.hcsTopicId || '(in-memory log)'}`);
   });
 }

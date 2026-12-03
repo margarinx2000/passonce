@@ -119,7 +119,7 @@ export class Desk {
 
   /** Public directory view: desk rules, filers and tiers, the verdict wall. */
   async directory() {
-    const records = this.tierStore.allRecords ? this.tierStore.allRecords() : {};
+    const records = this.tierStore.allRecords ? await this.tierStore.allRecords() : {};
     return {
       desk: {
         name: this.name,
