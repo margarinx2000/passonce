@@ -2,11 +2,13 @@
 //
 //   node scripts/demo-ens.mjs
 //
-// Prerequisites: scripts/setup-ens.mjs has run (desk name registered, desk
-// rules published, filer subnames created), and the Day-1 live flags are in
+// Prerequisites: the ENS setup has run (scripts/setup-ens-v2.mjs for the
+// ENSv2 deployment this proof targets: desk name registered, desk rules
+// published, filer subnames created), and the Day-1 live flags are in
 // .env (FACILITATOR_MODE=http, PAYOUT_MODE=hedera, HCS_TOPIC_ID set). This
-// script forces TIER_MODE=ens, so every price the desk quotes is read from
-// ENS on Sepolia while fees, verdicts and bounties settle on Hedera testnet:
+// script forces TIER_MODE=ens and defaults ENS_MODE=v2, so every price
+// the desk quotes is read from ENS on Sepolia while fees, verdicts and
+// bounties settle on Hedera testnet:
 //
 //   0. the desk reads its own rules back from its ENS name and refuses to
 //      run if they do not match this code (assertDeskRules);
@@ -22,10 +24,11 @@
 // Every ENS record is read back from Sepolia after each step; every Hedera
 // settlement / payout / HCS reference is printed for the build log.
 process.env.TIER_MODE = 'ens'; // set before loadEnv(): pre-set env wins over .env
+process.env.ENS_MODE = process.env.ENS_MODE || 'v2'; // the live proof runs on ENSv2
 
 import { loadEnv } from '../src/config.mjs';
 import { buildDeskFromEnv, createDeskServer, assertEnsDeskRules } from '../src/server.mjs';
-import { createEnsClient } from '../src/ens.mjs';
+import { createEnsClientForMode } from '../src/ens-factory.mjs';
 import { FilerAgent } from '../src/filer.mjs';
 import { tierForRecord } from '../src/fees.mjs';
 import { carefulApplication, sloppyApplication } from '../src/profiles.mjs';
@@ -56,7 +59,9 @@ const show = (title, v) => {
 
 const desk = buildDeskFromEnv(env);
 const store = desk.tierStore;
-const ensClient = createEnsClient({ rpcUrl: env.ensRpcUrl, privateKey: env.ensOwnerPrivateKey });
+const ensClient = createEnsClientForMode({
+  mode: env.ensMode, rpcUrl: env.ensRpcUrl, privateKey: env.ensOwnerPrivateKey,
+});
 const carefulName = `careful.${env.ensDeskName}`;
 
 // 0. Desk rules come from ENS, and must match this code.
@@ -79,7 +84,7 @@ console.log(`    read back from ENS: attempts ${seeded.attempts}, first passes $
 expect(seeded.attempts === 2 && seeded.firstPasses === 2, 'careful record read from ENS is {2, 2}');
 expect(tierForRecord(seeded) === 'standard', 'careful starts at the standard tier');
 
-// Sloppy must be registered (setup-ens.mjs); check its record reads from ENS.
+// Sloppy must be registered (setup-ens-v2.mjs); check its record reads from ENS.
 const sloppyBefore = await store.getRecord(SLOPPY);
 console.log(`    sloppy record from ENS: attempts ${sloppyBefore.attempts}, first passes ${sloppyBefore.firstPasses}, tier ${tierForRecord(sloppyBefore)}`);
 
