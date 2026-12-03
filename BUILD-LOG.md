@@ -423,6 +423,96 @@ working tree; the intended commit sequence is:
 Still stubbed after Day 2: the Uniswap converter (Day 3, as scheduled)
 and HCS-14 (above).
 
+## Day 3 — 3 Dec 2026 (pulled forward from 5 Dec)
+
+### Uniswap leg: implemented to the API-key boundary; live quote/swap
+### blocked on the key, with the gateway's own answer as evidence
+
+Code (commits `3e62da1`, plus the directory page in `6f8a4a1`):
+
+- `src/swap.mjs` — the stub is gone. `UniswapTradingApiClient` implements
+  the three calls the conversion leg needs (`/check_approval`, `/quote`,
+  `/swap`) shaped against the gateway's own published OpenAPI spec
+  (`GET https://trade-api.gateway.uniswap.org/v1/api.json`, HTTP 200,
+  389,706 bytes, fetched keyless). `UniswapConverter` runs the full
+  sequence: quote (AMM protocols only, so routing stays on the CLASSIC
+  `/swap` path) -> approval when the API asks for one -> swap, signed
+  and broadcast by an injectable executor (viem default). It refuses to
+  fake the two things it cannot honestly do: the UniswapX `/order` flow
+  (throws `SwapNotExecuted` naming the routing) and an unbroadcast swap
+  (no executor configured -> `SwapNotExecuted` carrying the live quote +
+  unsigned swap tx). `createConverter()` mirrors the other legs'
+  factories; the server now builds its converter from `.env`
+  (`CONVERTER_MODE`, default mock). Desk-shaped calls convert the
+  operator's bridged EVM tranche (`UNISWAP_TRANCHE_AMOUNT_RAW`); the
+  HBAR->Base bridge stays an explicit operator transfer, as the design
+  doc's bridge note always said.
+- Defaults: WETH -> USDC on Base (8453); Base Sepolia (84532) uses the
+  same WETH predeploy and its USDC `0x036CbD53842c5426634e7929541eC2318f3dCF7e`.
+  Both chain ids are in the API's ChainId enum (read from the spec), so
+  a no-real-money live run exists the moment a key does.
+- `scripts/quote-uniswap.mjs` — the proof driver: quotes the configured
+  pair through our own client; executes the swap when a funded desk EVM
+  wallet is configured.
+- Tests: `test/swap.test.mjs` adds 8 (request shape + headers, 401
+  mapping, required-field refusal, approval-then-swap execution,
+  no-executor honesty, UniswapX refusal, desk-tranche semantics,
+  factory hard stop). Suite at that point: 41/41.
+
+BLOCKER (precise, external): **there is no `UNISWAP_API_KEY` in `.env`
+or in the process environment** (both checked by key name only), and
+the Trading API authenticates every request with an `x-api-key`
+header. Evidence, live from this session:
+
+- Raw keyless `POST /v1/quote` (WETH -> USDC on Base, 0.001 WETH):
+  HTTP 401 `{"errorCode":"Unauthorized","detail":"Unauthenticated api
+  key or session","requestId":"32409a01b1f14336f8848cabb19d61a8"}`.
+- The same attempt through our own client (`node
+  scripts/quote-uniswap.mjs`, exit 2): HTTP 401, same errorCode/detail,
+  requestId `ee40ca25b20fe125431f90a5d6d742df`.
+
+So: no live quote response and no swap exist, and none were faked.
+The remedy is an account step outside this repo: create a key at
+developers.uniswap.org/dashboard, put it in `.env` as
+`UNISWAP_API_KEY`, and the leg goes live with zero code changes —
+quote first, and (with `BASE_DESK_PRIVATE_KEY` funded) the swap;
+`UNISWAP_CHAIN_ID=84532` runs the identical path on Base Sepolia
+faucet assets. A mainnet swap remains Mantri's confirmation per
+MONEY-MAP step 3; this session moved no real money and touched no
+mainnet. `FEEDBACK.md` (commit `8e2e533`) records the full experience
+for the Uniswap prize, including this blocker.
+
+### Directory page: live (commit `6f8a4a1`)
+
+- `GET /` now serves a human-readable page to browsers (JSON as
+  before for other clients; `/api/directory` is always JSON). A judge
+  sees: the desk (account, ENS name, pool/fees/bounties), the
+  published checklist + metered fee schedule, the filer table with
+  ENS first-pass records and tiers, and the verdict wall.
+- The wall is read back from the chain, not from the desk's memory:
+  `src/hcsread.mjs` fetches topic messages from the mirror node and
+  reassembles the SDK's chunked messages; `src/directory.mjs` renders.
+  A mirror failure falls back to the local mirror, labelled on the
+  page. Real bug found by the live smoke test: the mirror returns
+  `chunk_info.initial_transaction_id` as an OBJECT, so chunk grouping
+  must key on its contents — keyed on the object itself, no chunked
+  verdict ever reassembled (page showed an empty wall while claiming
+  the live source). Fixed, with the regression pinned in tests.
+- Verified live against the real deployment (server booted on the
+  Day-1/Day-2 `.env`): the page renders all 6 verdicts from the two
+  live runs (HCS seq 1, 3, 5, 7, 9, 11 on topic `0.0.11710053`),
+  `/api/directory` and the JSON root still answer 200, and
+  `npm run demo` still passes the local spine.
+- Tests: `test/directory.test.mjs` adds 7 (chunk reassembly in both
+  chunk-id shapes, pagination, verdict filtering, HBAR formatting,
+  page content + HashScan links, XSS escaping). **Suite: 48/48 pass.**
+
+Still open after Day 3 (unchanged from Day 2): HCS-14 identities
+(interface stub, SDK uninstallable in this sandbox), the stretch
+filer-pays-filer pre-check leg, Mantri's narration + video, the
+kickoff-dashboard prize re-verification, and the Uniswap API key
+(account step above).
+
 ## What the live Day-1 gate must provide
 
 The code reads everything below from `.env` (mode 600, gitignored). Until
@@ -457,6 +547,9 @@ these exist, the corresponding legs run on their local mocks.
    - Desk ENS name + filer subnames, once the name decision lands (see
      MONEY-MAP.md step 2; a mainnet registration needs Mantri's confirmation
      and ~$8 — NOT part of this session).
-7. **Uniswap leg (Day 3)**: Base wallet funding is Mantri's step
-   (MONEY-MAP.md step 3); the converter interface in `src/swap.mjs` marks
-   where the Trading API call drops in.
+7. **Uniswap leg (Day 3)**: the converter is implemented (see the Day-3
+   section); what it still needs is `UNISWAP_API_KEY` in `.env` (an
+   account step at developers.uniswap.org/dashboard — without it the
+   gateway answers 401) and, for execution, a funded `BASE_DESK_PRIVATE_KEY`
+   (Base Sepolia faucet assets suffice: `UNISWAP_CHAIN_ID=84532`). Base
+   mainnet funding remains Mantri's step (MONEY-MAP.md step 3).
