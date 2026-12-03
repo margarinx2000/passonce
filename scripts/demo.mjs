@@ -48,6 +48,7 @@ const desk = new Desk({
   payout: new MockPayout(),
   tierStore: new MemoryTierStore(),
   converter: new MockConverter(),
+  initialPoolTinybar: 10_000_000, // desk pre-funds the pool with 0.1 HBAR of float
 });
 
 const server = createDeskServer(desk);

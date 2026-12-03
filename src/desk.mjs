@@ -20,7 +20,7 @@ import { buildRequirements } from './facilitator.mjs';
  * goes live leg by leg as the Day-1 gate provides accounts (BUILD-LOG.md).
  */
 export class Desk {
-  constructor({ name, accountId, facilitator, verdictLog, payout, tierStore, converter }) {
+  constructor({ name, accountId, facilitator, verdictLog, payout, tierStore, converter, initialPoolTinybar = 0 }) {
     this.name = name;
     this.accountId = accountId;
     this.facilitator = facilitator;
@@ -31,7 +31,9 @@ export class Desk {
     this._seenApplications = new Set(); // `${filerId}:${applicationId}` — first-pass tracking
     this.feesCollectedTinybar = 0;
     this.bountiesPaidTinybar = 0;
-    this.poolTinybar = 0; // bounty pool accounting view (top-ups minus bounties)
+    // The desk pre-funds its bounty pool from its own float; fee-conversion
+    // top-ups (the Uniswap leg) refill it over time.
+    this.poolTinybar = initialPoolTinybar;
   }
 
   /** Price a submission for this filer and build the x402 requirements. */
