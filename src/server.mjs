@@ -6,7 +6,7 @@ import { createVerdictLog } from './verdictlog.mjs';
 import { createPayout } from './payout.mjs';
 import { MemoryTierStore, EnsTierStore } from './tiers.mjs';
 import { createEnsClientForMode } from './ens-factory.mjs';
-import { MockConverter } from './swap.mjs';
+import { createConverter } from './swap.mjs';
 import { publishedChecklist, checklistHash } from './checklist.mjs';
 import { FEE_SCHEDULE } from './fees.mjs';
 
@@ -72,7 +72,7 @@ export function buildDeskFromEnv(env) {
     }),
     payout: createPayout({ mode: env.payoutMode, accountId: env.deskAccountId, privateKey: env.deskPrivateKey }),
     tierStore: buildTierStoreFromEnv(env),
-    converter: new MockConverter(),
+    converter: createConverter(env),
     initialPoolTinybar: 10_000_000, // desk pre-funds the pool with 0.1 HBAR of float
   });
 }
@@ -165,6 +165,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const server = createDeskServer(desk);
   server.listen(env.port, () => {
     console.log(`BerkasBenar desk "${env.deskName}" listening on http://localhost:${env.port}`);
-    console.log(`facilitator mode: ${env.facilitatorMode}, payout mode: ${env.payoutMode}, tier mode: ${env.tierMode}, HCS topic: ${env.hcsTopicId || '(in-memory log)'}`);
+    console.log(`facilitator mode: ${env.facilitatorMode}, payout mode: ${env.payoutMode}, tier mode: ${env.tierMode}, converter mode: ${env.converterMode}, HCS topic: ${env.hcsTopicId || '(in-memory log)'}`);
   });
 }

@@ -34,7 +34,21 @@ export function loadEnv(path = new URL('../.env', import.meta.url).pathname) {
     ensMode: process.env.ENS_MODE || 'v1',
     ensRpcUrl: process.env.ENS_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
     ensOwnerPrivateKey: process.env.ENS_OWNER_PRIVATE_KEY || '',
+    ensOwnerAddress: process.env.ENS_OWNER_ADDRESS || '',
     ensDeskName: process.env.ENS_DESK_NAME || 'berkasbenar.eth',
     ensFilerLabels,
+    // Uniswap leg (Day 3): CONVERTER_MODE=uniswap prices the pool top-up
+    // through the Trading API. The API key is issued in the Uniswap
+    // developer dashboard and lives in .env only; without it the gateway
+    // answers 401 and createConverter() refuses to boot (loud, not silent).
+    converterMode: process.env.CONVERTER_MODE || 'mock',
+    uniswapApiKey: process.env.UNISWAP_API_KEY || '',
+    uniswapChainId: Number(process.env.UNISWAP_CHAIN_ID || 8453),
+    uniswapTokenIn: process.env.UNISWAP_TOKEN_IN || '',
+    uniswapTokenOut: process.env.UNISWAP_TOKEN_OUT || '',
+    uniswapTrancheAmountRaw: process.env.UNISWAP_TRANCHE_AMOUNT_RAW || '',
+    baseRpcUrl: process.env.BASE_RPC_URL || '',
+    baseDeskPrivateKey: process.env.BASE_DESK_PRIVATE_KEY || '',
+    poolWallet: process.env.POOL_WALLET_ADDRESS || '',
   };
 }
