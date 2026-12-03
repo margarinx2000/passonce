@@ -731,3 +731,34 @@ these exist, the corresponding legs run on their local mocks.
   narration script and the Wahyuni agent pack outside the repo. The
   GitHub repo itself is renamed berkasbenar -> passonce separately;
   GitHub Pages follows at https://margarinx2000.github.io/passonce/.
+
+## External filer onboarded: wahyuni.passonce.eth (3 Dec 2026)
+
+- **Why:** the Hedera "Most Profitable Agent" track requires revenue from
+  a counterparty other than the builder. Wahyuni (a separate person, her
+  own Hedera testnet account 0.0.11690858, funded independently with
+  1,000 HBAR from the portal faucet) files one application from her own
+  account, run by her own agent on her side; her key never leaves her
+  machine.
+- **Config:** config.mjs maps FILER_WAHYUNI_ACCOUNT_ID to the ENS label
+  "wahyuni", same pattern as careful/sloppy; the account id lives in .env
+  only.
+- **ENS setup re-run (scripts/setup-ens-v2.mjs, idempotent):** created
+  subname wahyuni.passonce.eth in the desk UserRegistry, tx
+  0x9f566f8a17793e6f6f4d060645e10e264d86571ba04901ab29d6eea980525e69;
+  initialised her filer record zeroed (attempts 0, first-passes 0), tx
+  0x6f1293bf46b8bec7fe2a05d48016a6dc56ff381d9c56757b9cb7675e29134ba3.
+  Desk rules republished (tx
+  0xf0d74a5f9934a57951519cd9dc94fbd4f28eb3298860e0ad49a4f685eac4a1ac);
+  careful {4, 4} and sloppy {1, 0} records untouched. Read back through
+  EnsTierStore.getRecord(0.0.11690858): {attempts: 0, firstPasses: 0},
+  no EnsRecordMissing. Tests 62/62.
+- **Desk exposed for her filing window:** server running with
+  TIER_MODE=ens, FACILITATOR_MODE=http, PAYOUT_MODE=hedera (ENS desk
+  rules verified at boot), tunnelled at
+  https://1b01622b67b742.app.lhr.life (localhost.run SSH reverse tunnel
+  through the VM's HTTP egress proxy; the free-tier domain rotates
+  periodically). Verified from outside: GET /checklist answers, and a
+  no-payment POST /applications with x-filer-id 0.0.11690858 returns the
+  402 quote priced from her ENS record (100,000 tinybar, tier new).
+  The filing itself is hers to make.

@@ -17,6 +17,7 @@ export function loadEnv(path = new URL('../.env', import.meta.url).pathname) {
   const ensFilerLabels = {};
   if (process.env.FILER_CAREFUL_ACCOUNT_ID) ensFilerLabels[process.env.FILER_CAREFUL_ACCOUNT_ID] = 'careful';
   if (process.env.FILER_SLOPPY_ACCOUNT_ID) ensFilerLabels[process.env.FILER_SLOPPY_ACCOUNT_ID] = 'sloppy';
+  if (process.env.FILER_WAHYUNI_ACCOUNT_ID) ensFilerLabels[process.env.FILER_WAHYUNI_ACCOUNT_ID] = 'wahyuni';
 
   return {
     deskAccountId: process.env.DESK_ACCOUNT_ID || '0.0.700000',
