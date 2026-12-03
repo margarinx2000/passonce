@@ -14,12 +14,16 @@ schedule. The integration lives in `src/swap.mjs`
   spec and covered by unit tests (fake fetch/client/executor), including
   the full check_approval -> quote -> swap sequence and the error paths.
 - The project was renamed from BerkasBenar to PassOnce on 3 Dec 2026
-  (an international competition, so an English name). The API key below
-  predates the rename and still carries the old project name.
-- A Uniswap Developer Platform API key named "BerkasBenar" was created
-  on 3 Dec 2026 under margarinx2000@gmail.com and lives in `.env`
-  (`UNISWAP_API_KEY`). The key value is not printed anywhere in this
-  repo.
+  (an international competition, so an English name). For consistency,
+  the dashboard API key was recreated under the PassOnce name later the
+  same day and verified live with a successful quote; the original key
+  was then deleted.
+- The project's active Uniswap Developer Platform API key is named
+  "PassOnce" (created 3 Dec 2026 under margarinx2000@gmail.com) and
+  lives in `.env` (`UNISWAP_API_KEY`). The key value is not printed
+  anywhere in this repo. The executed swap below ran earlier the same
+  day through the project's original key, which was created under the
+  pre-rename name and deleted once its replacement was verified.
 - **A real swap has been executed on Base mainnet.** On 3 Dec 2026 the
   desk wallet swapped 0.0012 ETH for 1.887432 USDC through the Trading
   API (routing CLASSIC, via the Universal Router): swap tx
