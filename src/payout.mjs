@@ -1,9 +1,9 @@
 import {
   Client,
-  PrivateKey,
   TransferTransaction,
   Hbar,
 } from '@hiero-ledger/sdk';
+import { parsePrivateKey } from './keys.mjs';
 
 /**
  * Bounty payout interface.
@@ -45,7 +45,7 @@ export class HederaPayout {
       throw new Error('HederaPayout requires DESK_ACCOUNT_ID and DESK_PRIVATE_KEY');
     }
     this.accountId = accountId;
-    this.client = Client.forTestnet().setOperator(accountId, PrivateKey.fromString(privateKey));
+    this.client = Client.forTestnet().setOperator(accountId, parsePrivateKey(privateKey));
   }
 
   async pay({ toAccountId, amountTinybar, memo }) {

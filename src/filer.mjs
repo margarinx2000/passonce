@@ -1,4 +1,5 @@
 import { PrivateKey } from '@hiero-ledger/sdk';
+import { parsePrivateKey } from './keys.mjs';
 import { createClientHederaSigner } from '@x402/hedera';
 import { ExactHederaScheme } from '@x402/hedera/exact/client';
 
@@ -20,7 +21,7 @@ export class FilerAgent {
   constructor({ name, accountId, privateKey }) {
     this.name = name;
     this.accountId = accountId;
-    this.privateKey = typeof privateKey === 'string' ? PrivateKey.fromString(privateKey) : privateKey;
+    this.privateKey = typeof privateKey === 'string' ? parsePrivateKey(privateKey) : privateKey;
     const signer = createClientHederaSigner(accountId, this.privateKey, { network: 'hedera:testnet' });
     this.scheme = new ExactHederaScheme(signer);
   }

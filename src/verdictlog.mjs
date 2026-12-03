@@ -1,8 +1,8 @@
 import {
   Client,
-  PrivateKey,
   TopicMessageSubmitTransaction,
 } from '@hiero-ledger/sdk';
+import { parsePrivateKey } from './keys.mjs';
 
 /**
  * Verdict log interface — the public "rejection wall".
@@ -44,7 +44,7 @@ export class HcsVerdictLog {
   constructor({ topicId, operatorId, operatorKey }) {
     if (!topicId) throw new Error('HcsVerdictLog requires a topic id (HCS_TOPIC_ID)');
     this.topicId = topicId;
-    this.client = Client.forTestnet().setOperator(operatorId, PrivateKey.fromString(operatorKey));
+    this.client = Client.forTestnet().setOperator(operatorId, parsePrivateKey(operatorKey));
     this._entries = [];
   }
 
