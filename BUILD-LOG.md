@@ -57,6 +57,67 @@ Submit before 7 Dec 00:00 WIB.
   is an `ObjectMap` with no `forEach`; the mock facilitator now reads it
   via `keys()`/`get()` (commit `f9cdee8`).
 
+### Live Day-1 gate — DONE (3 Dec 2026, later session)
+
+Accounts (Hedera testnet; private keys live only in `.env`, mode 600):
+
+- Desk: `0.0.11682288` (portal account, 1,000 HBAR at start).
+- Careful filer: `0.0.11710035`, created by `scripts/setup-live.mjs`
+  (create tx `0.0.11682288@1796278486.875070672`), funded 10 HBAR.
+- Sloppy filer: `0.0.11710041` (create tx
+  `0.0.11682288@1796278519.083523706`), funded 10 HBAR.
+- HCS verdict-log topic: `0.0.11710053` (create tx
+  `0.0.11682288@1796278554.171792225`), desk as operator.
+
+Two real bugs found and fixed on the way:
+
+- SDK 2.90 removed `AccountBalanceQuery` (throws on execute); the setup
+  script reads balances from the mirror node REST API instead.
+- `PrivateKey.fromString()` mis-reads the portal's 0x-prefixed raw ECDSA
+  key: it derives the wrong public key and every transaction fails
+  precheck with INVALID_SIGNATURE. New `src/keys.mjs` `parsePrivateKey()`
+  routes raw hex through `fromStringECDSA()`; wired into payout, verdict
+  log, filer agent and the setup script (commit `8c37d41`). Verified: the
+  `fromStringECDSA` public key matches `DESK_PUBLIC_KEY` in `.env`.
+
+Step 1, isolated Blocky402 round trip (`scripts/live-roundtrip.mjs`,
+commit `40a5fa0`): careful filer paid the desk's x402-gated endpoint
+through the live HttpFacilitator; `/verify` + `/settle` succeeded.
+Settlement tx `0.0.7162784@1796279214.413149099` — mirror node shows
+SUCCESS, exactly 100,000 tinybar from `0.0.11710035` to the desk.
+
+Step 2, full spine live (`scripts/demo-live.mjs`; `.env` flipped to
+FACILITATOR_MODE=http, PAYOUT_MODE=hedera, HCS_TOPIC_ID set). All
+expectations PASS, every leg on-chain:
+
+- Sloppy, messy: rejected, 5 items named, fee 100,000 tinybar, settlement
+  `0.0.7162784@1796279241.785128065`, verdict at HCS seq 1.
+- Sloppy, fixed resubmission: accepted, no bounty, watched-tier fee
+  150,000 tinybar, settlement `0.0.7162784@1796279273.952000879`, HCS
+  seq 3.
+- Careful, clean first submission: accepted-first-pass, settlement
+  `0.0.7162784@1796279310.320002998`, bounty 5,000,000 tinybar paid by
+  the desk in tx `0.0.11682288@1796279316.013542620` (mirror node:
+  SUCCESS, desk -> careful exactly 5,000,000 tinybar), HCS seq 5.
+- Verdict JSON exceeds the 1,024-byte HCS chunk limit, so the SDK chunks
+  each verdict into 2 topic messages: verdicts occupy sequence pairs
+  (1,2), (3,4), (5,6); the receipt ref points at the first chunk.
+- Fee conversion leg in the live run still uses the mock converter
+  (Uniswap leg is Day 3); fees collected 350,000 tinybar, pool topped up
+  175,000 tinybar in desk accounting.
+
+Balances after the live run (mirror node):
+
+- Desk `0.0.11682288`: 977.66638346 HBAR.
+- Careful `0.0.11710035`: 10.048 HBAR (10 funded, 0.002 fees paid,
+  0.05 bounty received).
+- Sloppy `0.0.11710041`: 9.9975 HBAR (10 funded, 0.0025 fees paid).
+
+`npm test` after all changes: 10/10 pass.
+
+Still stubbed after the gate: ENS tier store (Day 2) and the Uniswap
+converter (Day 3), exactly as scheduled below.
+
 ## What the live Day-1 gate must provide
 
 The code reads everything below from `.env` (mode 600, gitignored). Until

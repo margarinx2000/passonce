@@ -43,6 +43,7 @@ export function buildDeskFromEnv(env) {
     payout: createPayout({ mode: env.payoutMode, accountId: env.deskAccountId, privateKey: env.deskPrivateKey }),
     tierStore: new MemoryTierStore(),
     converter: new MockConverter(),
+    initialPoolTinybar: 10_000_000, // desk pre-funds the pool with 0.1 HBAR of float
   });
 }
 
