@@ -1,0 +1,65 @@
+# BerkasBenar — Build Log
+
+Build window: 3–6 Dec 2026 (ETHGlobal Agentic Markets, From Scratch lane).
+Submit before 7 Dec 00:00 WIB.
+
+## Day 1 — 3 Dec 2026
+
+### Done in this session (core loop, no live funds needed)
+
+- Repo scaffold: plain Node ESM package, `.env` template, README skeleton.
+- Published deterministic checklist + validator (with `node --test` tests).
+- Fee schedule, tier ladder, per-item metering.
+- Facilitator behind an interface: local mock (cryptographically verifies the
+  filer's partial signature on the payment transaction, like the real
+  facilitator does against the on-chain key) + Blocky402 HTTP client.
+- Verdict log behind an interface: in-memory log + HCS testnet client.
+- Bounty payout behind an interface: mock + Hedera testnet transfer client.
+- Tier store behind an interface: in-memory store + ENS store stub with the
+  integration points marked.
+- Fee conversion behind an interface: mock + Uniswap stub with the
+  integration points marked.
+- Desk service (HTTP) with the x402-gated `POST /applications` endpoint.
+- Filer agents: careful + sloppy profiles; end-to-end demo spine script.
+
+### Stubbed / waiting on the live Day-1 gate
+
+_(exact list at the bottom of this file)_
+
+## What the live Day-1 gate must provide
+
+The code reads everything below from `.env` (mode 600, gitignored). Until
+these exist, the corresponding legs run on their local mocks.
+
+1. **Hedera testnet account for the desk** (portal.hedera.com signup +
+   faucet):
+   - `DESK_ACCOUNT_ID` — the desk's testnet account id (receives fees, pays
+     bounties, operates the HCS topic).
+   - `DESK_PRIVATE_KEY` — that account's ECDSA private key.
+   - The account must hold faucet HBAR (testnet, free).
+2. **Filer testnet accounts** (same portal route, one per demo filer):
+   - Careful filer account id + private key (demo script env:
+     `FILER_CAREFUL_ACCOUNT_ID`, `FILER_CAREFUL_PRIVATE_KEY`).
+   - Sloppy filer account id + private key (demo script env:
+     `FILER_SLOPPY_ACCOUNT_ID`, `FILER_SLOPPY_PRIVATE_KEY`).
+   - Each filer account must hold a small amount of testnet HBAR to pay fees
+     (the facilitator pays the transaction fee; the filer only needs the fee
+     amount itself in HBAR).
+3. **HCS verdict-log topic**:
+   - `HCS_TOPIC_ID` — created with the desk account as operator once the
+     account exists (a few lines with the Hiero SDK; the client in
+     `src/verdictlog.mjs` is ready for the id).
+4. **Facilitator fee payer** — no action needed: the desk reads `feePayer`
+   live from `GET https://api.testnet.blocky402.com/supported` at boot
+   (it can rotate; never hard-coded). `npm run supported` prints it.
+5. **Payout token** — Day 1 pays bounties in HBAR (asset `0.0.0`). HTS testnet
+   USDC is `0.0.429274`; paying bounties in it later additionally requires the
+   desk account and each filer account to be token-associated with
+   `0.0.429274` first.
+6. **ENS (Day 2, Sepolia unless the kickoff dashboard says otherwise)**:
+   - Desk ENS name + filer subnames, once the name decision lands (see
+     MONEY-MAP.md step 2; a mainnet registration needs Mantri's confirmation
+     and ~$8 — NOT part of this session).
+7. **Uniswap leg (Day 3)**: Base wallet funding is Mantri's step
+   (MONEY-MAP.md step 3); the converter interface in `src/swap.mjs` marks
+   where the Trading API call drops in.
