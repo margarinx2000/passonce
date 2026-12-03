@@ -762,3 +762,24 @@ these exist, the corresponding legs run on their local mocks.
   no-payment POST /applications with x-filer-id 0.0.11690858 returns the
   402 quote priced from her ENS record (100,000 tinybar, tier new).
   The filing itself is hers to make.
+
+## External filing settled: the counterparty loop closes (3 Dec 2026)
+
+- Wahyuni's own agent filed application APP-WAHYUNI-001 from her account
+  0.0.11690858 through the exposed desk (the first tunnel domain had
+  rotated; the desk was re-verified live at the second domain before
+  she filed). All eight checklist items passed on the first submission.
+- Fee settlement: 100,000 tinybar from 0.0.11690858 to the desk,
+  settled through the Blocky402 facilitator, tx
+  0.0.7162784@1796299965.545174487 (SUCCESS on the mirror node).
+- Bounty payout: 5,000,000 tinybar from the desk to 0.0.11690858, tx
+  0.0.11682288@1796299977.154398052 (SUCCESS).
+- Verdict published on HCS topic 0.0.11710053 at sequence 48
+  (accepted-first-pass, firstSubmission true); ledger entries for the
+  session at sequences 47 to 50.
+- Cumulative ledger after her filing (24 ledger entries read back from
+  the topic): earned 650,000 tinybar (seven settled fees, one of them
+  from a counterparty other than the builder), spent 39,943,325
+  tinybar (27,500,000 bounties + 12,443,325 network fees), net
+  -39,293,325 tinybar. README economic model and the submission pack
+  updated to these figures.

@@ -151,10 +151,17 @@ bounty pool with 0.1 HBAR of its own float, and in the demo period it
 runs at a deliberate deficit. The full live demo ran twice on 3 Dec
 (the second run under the PassOnce name, after the project rename;
 both runs wrote to the same public topic, and the totals below are
-the cumulative ledger read back from that topic): **earned 0.0055
-HBAR** (six settled fees) against **spent 0.33081704 HBAR**
-(22,500,000 tinybar of bounties + 10,581,704 tinybar of network
-fees), net **−0.32531704 HBAR**. That is the design, stated plainly rather than hidden: the
+the cumulative ledger read back from that topic): **earned 0.0065
+HBAR** (seven settled fees) against **spent 0.39943325 HBAR**
+(27,500,000 tinybar of bounties + 12,443,325 tinybar of network
+fees), net **−0.39293325 HBAR**. One of the seven fees came from
+outside the builder: an independent filer's own agent filed from her
+own Hedera testnet account (0.0.11690858) on 3 Dec, paid the 100,000
+tinybar fee (settlement tx 0.0.7162784@1796299965.545174487), passed
+all eight checklist items on the first submission, and received the
+5,000,000 tinybar bounty (tx 0.0.11682288@1796299977.154398052);
+verdict and ledger entries are on the topic at sequence 47 to 50.
+That is the design, stated plainly rather than hidden: the
 bounty is the institution paying for first-time-correct filings —
 cheaper than staff re-processing rejected paperwork — and the fees
 recover part of the cost. The ledger's job is to make that subsidy
@@ -169,7 +176,7 @@ explicit and auditable, per transaction.
   ENSv2 (text records `passonce.checklist-hash`,
   `passonce.fee-schedule`, `passonce.hcs-topic`,
   `passonce.pool-token`; filer records on `careful.` /
-  `sloppy.passonce.eth`).
+  `sloppy.passonce.eth` and `wahyuni.passonce.eth`).
 - Public directory (live data, no server): `docs/` in this repo,
   published via GitHub Pages at
   https://margarinx2000.github.io/passonce/
