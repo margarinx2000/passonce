@@ -74,8 +74,15 @@ export class MockFacilitator {
     if (tx.transactionId?.accountId?.toString() !== this._feePayer) {
       return fail('transaction_id_not_under_fee_payer');
     }
+    // hbarTransfers is an ObjectMap<AccountId, Hbar> (no .forEach in SDK 2.90).
     const transfers = new Map();
-    tx.hbarTransfers?.forEach?.((amount, account) => transfers.set(account.toString(), amount.toNumber()));
+    const hbarTransfers = tx.hbarTransfers;
+    if (hbarTransfers?.keys) {
+      for (const accountId of hbarTransfers.keys()) {
+        const hbar = hbarTransfers.get(accountId);
+        transfers.set(accountId.toString(), hbar.toTinybars().toNumber());
+      }
+    }
     const amount = Number(paymentRequirements.amount);
     if (transfers.get(paymentRequirements.payTo) !== amount) {
       return fail('payto_amount_mismatch');
