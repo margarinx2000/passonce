@@ -148,13 +148,14 @@ bounty, immediately after its first pass at 100,000 / 5,000,000.
 
 **Demo-period numbers (live runs, 3 Dec 2026).** The desk pre-funds the
 bounty pool with 0.1 HBAR of its own float, and in the demo period it
-runs at a deliberate deficit. The full live demo ran twice on 3 Dec
-(the second run under the PassOnce name, after the project rename;
-both runs wrote to the same public topic, and the totals below are
-the cumulative ledger read back from that topic): **earned 0.0065
-HBAR** (seven settled fees) against **spent 0.39943325 HBAR**
-(27,500,000 tinybar of bounties + 12,443,325 tinybar of network
-fees), net **−0.39293325 HBAR**. One of the seven fees came from
+runs at a deliberate deficit. The live demo ran several times on
+3 Dec (including the runs filmed for the demo video; every run wrote
+to the same public topic, and the totals below are the cumulative
+ledger read back from that topic after the last run): **earned
+0.0195 HBAR** (nineteen settled fees) against **spent 0.93889379
+HBAR** (60,000,000 tinybar of bounties + 33,539,379 tinybar of
+network fees + 350,000 tinybar of conversion transfers), net
+**−0.91939379 HBAR**. One of the fees came from
 outside the builder: an independent filer's own agent filed from her
 own Hedera testnet account (0.0.11690858) on 3 Dec, paid the 100,000
 tinybar fee (settlement tx 0.0.7162784@1796299965.545174487), passed
