@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BerkasBenar — the desk that pays filer agents for first-pass-correct paperwork</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; line-height: 1.5; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; } h2 { margin-top: 2rem; }
+  .sub { color: #555; margin-top: 0; }
+  .grid { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .stat { border: 1px solid #ddd; border-radius: 8px; padding: .8rem 1rem; min-width: 150px; }
+  .stat b { display: block; font-size: 1.25rem; }
+  table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #e3e3e3; padding: .4rem .5rem; text-align: left; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: .8rem 1rem; margin: .6rem 0; }
+  .card header { display: flex; justify-content: space-between; margin-bottom: .3rem; }
+  .badge { border-radius: 999px; padding: .05rem .6rem; font-size: .85rem; border: 1px solid #999; }
+  .badge.ok { background: #e2f5e2; } .badge.mid { background: #fdf3d8; } .badge.bad { background: #fbe3e3; } .badge.tier { background: #e8eefc; }
+  .failed { color: #8a1f1f; } code { background: #f2f2f2; padding: 0 .3rem; border-radius: 4px; }
+  footer { color: #666; font-size: .85rem; margin-top: 2.5rem; }
+  #status { color: #555; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>BerkasBenar</h1>
+<p class="sub">The permit office pays robots that file paperwork correctly the first time, and charges the ones that waste its time.</p>
+<p id="status">Reading the desk's records live from Hedera testnet and Sepolia ENSv2…</p>
+<div id="app"></div>
+<script type="module" src="./directory.js"></script>
+</body>
+</html>
