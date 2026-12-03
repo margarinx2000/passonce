@@ -1,6 +1,6 @@
 # Uniswap Integration Feedback
 
-BerkasBenar uses the Uniswap Trading API for one leg of the product: the
+PassOnce uses the Uniswap Trading API for one leg of the product: the
 desk converts a tranche of its accumulated x402 fee income into the bounty
 pool's payout token (WETH -> USDC on Base), topping the pool up on a
 schedule. The integration lives in `src/swap.mjs`

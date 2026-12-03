@@ -1,5 +1,5 @@
 /**
- * BerkasBenar — static public directory page (GitHub Pages, docs/).
+ * PassOnce — static public directory page (GitHub Pages, docs/).
  *
  * Everything on this page is read client-side from public APIs, in the
  * visitor's browser, with no server and no keys:
@@ -8,7 +8,7 @@
  *     and the desk/filer account balances.
  *   - ENSv2 on Sepolia via a public RPC (eth_call only): the desk's
  *     published rules (checklist hash, fee schedule, HCS topic, pool
- *     token) on berkasbenar.eth, and each filer's first-pass record on
+ *     token) on passonce.eth, and each filer's first-pass record on
  *     its subname — the same reads the desk itself performs.
  *
  * The ENSv2 read path mirrors src/ens-v2.mjs: registry -> resolver ->
@@ -22,10 +22,10 @@
  */
 
 export const CONFIG = {
-  deskName: 'berkasbenar-desk',
+  deskName: 'passonce-desk',
   deskAccountId: '0.0.11682288',
   hcsTopicId: '0.0.11710053',
-  deskEnsName: 'berkasbenar.eth',
+  deskEnsName: 'passonce.eth',
   filers: [
     { label: 'careful', accountId: '0.0.11710035' },
     { label: 'sloppy', accountId: '0.0.11710041' },
@@ -52,12 +52,12 @@ export const CHECKLIST_ITEMS = [
 ];
 
 export const TEXT_KEYS = {
-  checklistHash: 'berkasbenar.checklist-hash',
-  feeSchedule: 'berkasbenar.fee-schedule',
-  hcsTopic: 'berkasbenar.hcs-topic',
-  poolToken: 'berkasbenar.pool-token',
-  attempts: 'berkasbenar.attempts',
-  firstPasses: 'berkasbenar.first-passes',
+  checklistHash: 'passonce.checklist-hash',
+  feeSchedule: 'passonce.fee-schedule',
+  hcsTopic: 'passonce.hcs-topic',
+  poolToken: 'passonce.pool-token',
+  attempts: 'passonce.attempts',
+  firstPasses: 'passonce.first-passes',
 };
 
 /* ------------------------------------------------------------------ */

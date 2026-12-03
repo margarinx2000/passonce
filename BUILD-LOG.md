@@ -669,3 +669,65 @@ these exist, the corresponding legs run on their local mocks.
 - **GitHub Pages:** NOT yet enabled. The shell's `gh` is unauthenticated, so
   Pages (source: `docs/` on `main`, `.nojekyll` already in place) will be
   switched on through the browser session instead.
+
+## Project renamed: BerkasBenar -> PassOnce (3 Dec 2026)
+
+- **Reason:** ETHGlobal is an international competition judged in English;
+  the Indonesian name cost every judge a translation step. Mantri approved
+  the rename on 3 Dec. The replacement name was collision-checked before
+  adoption (PassOnce: no product or project found; the earlier favourite
+  FirstPass was dropped because two permit/compliance hackathon projects
+  already use it, and FileRight is a live filing-software company).
+- **What did NOT change:** the Hedera desk account (0.0.11682288), the HCS
+  topic (0.0.11710053) and its full history, the filer accounts, the
+  Uniswap leg, and the old ENS name berkasbenar.eth, which stays
+  registered and untouched with its records as they were.
+- **New ENS registration (Sepolia ENSv2, same registry/registrar/wallet):**
+  passonce.eth registered for 1 year. Commit tx
+  0x47449148b9d318cd947fda3240a31eefd0be29588af7888a9c93be1456ad2909,
+  register tx 0x3fb681dc62e25ebe3b9219962e95fd792605fd197f4816b36a80bd356b563133,
+  rent 8,000,021 MockUSDC base units. The desk's ENSv2 infra is per-wallet,
+  so passonce.eth reuses the same UserRegistry (0x1A4F38aBAe8430C60D640FBB97Ba1cc8b26CfA42)
+  and PermissionedResolver (0x524a1Dee9e17401CcA851278b7807480D577f291) as
+  berkasbenar.eth; the subname entries careful/sloppy therefore already
+  existed in the shared registry, and their records were initialised under
+  the new names (careful.passonce.eth init tx
+  0x5ad4ee2b1c25f2b25500be9d3694c9aaa273cbb23ee87c855f7ae9581a326f63,
+  sloppy.passonce.eth init tx
+  0xa2860a61f32c31c618c7fc94b7b8aa9a27783861ae83ef12d33ee133265768f9).
+- **Text-record keys renamed with the project:** the `berkasbenar.*` key
+  namespace is now `passonce.*` (passonce.attempts / passonce.first-passes /
+  passonce.checklist-hash / passonce.fee-schedule / passonce.hcs-topic /
+  passonce.pool-token). Desk rules published on passonce.eth in tx
+  0x392aa7f9cfbc6d5fb7221aa40b7c1932c965af906d9616d3678aa4d0ec532c50 and
+  verified by the same assertDeskRules boot check the server runs.
+- **One deliberate non-rename:** the VerifiableFactory `proxySalt` seed
+  string in src/ens-v2.mjs still reads `berkasbenar:<purpose>:v1`. It is a
+  frozen CREATE2 deployment constant, not a display name: it derives the
+  addresses of the already-deployed infra proxies that hold every live
+  record. Changing it would orphan the records. It is commented as such
+  in the code.
+- **Live proof re-run (scripts/demo-ens.mjs against passonce.eth), all
+  expectations PASS:** desk rules read from ENS at boot; sloppy messy
+  rejected (fee 100,000 tinybar at the new tier, settlement
+  0.0.7162784@1796289597.524858880, verdict at HCS seq 30, record to
+  {1, 0} watched); careful clean accepted first pass (fee 100,000,
+  bounty 5,000,000 tinybar in tx 0.0.11682288@1796289642.563917429,
+  settlement 0.0.7162784@1796289634.497413874, verdict seq 36, record to
+  {3, 3} trusted); careful second filing repriced from ENS (fee 50,000,
+  bounty 6,250,000 tinybar in tx 0.0.11682288@1796289670.059722523,
+  settlement 0.0.7162784@1796289660.909947788, verdict seq 42, record to
+  {4, 4}). Session ledger: 10 entries, earned 250,000 / spent 16,548,637
+  tinybar. Cumulative topic ledger after this run (read back from the
+  mirror node): 20 entries, earned 550,000, spent 33,081,704
+  (bounties 22,500,000 + network fees 10,581,704), net -32,531,704
+  tinybar; 12 verdicts on the wall. Balances after: desk
+  976.87074924 HBAR, careful 10.381 HBAR, sloppy 9.994 HBAR. README's
+  demo-period numbers updated to these cumulative verified figures.
+- **Surfaces renamed:** README, FEEDBACK.md, docs/ static page (its live
+  reads against passonce.eth smoke-tested from Node: rules, both filer
+  records, topic all read correctly), package name, config defaults,
+  .env (ENS_DESK_NAME=passonce.eth, DESK_NAME=passonce-desk), the
+  narration script and the Wahyuni agent pack outside the repo. The
+  GitHub repo itself is renamed berkasbenar -> passonce separately;
+  GitHub Pages follows at https://margarinx2000.github.io/passonce/.

@@ -1,9 +1,9 @@
-# BerkasBenar
+# PassOnce
 
 > The permit office pays robots that file paperwork correctly the first time,
 > and charges the ones that waste its time.
 
-BerkasBenar is an institution's application desk run as a standing market for
+PassOnce is an institution's application desk run as a standing market for
 filer agents:
 
 - Submitting an application costs a small **x402 fee on Hedera testnet**,
@@ -115,9 +115,9 @@ each one is booked with its settlement transaction id.
   submission, scaled by the filer's tier (below). Booked with the
   payout transaction id.
 - *Its own input costs* — the Hedera network fees for the desk's own
-  transactions: publishing a verdict to HCS (measured 1,625,297
-  tinybar for a chunked verdict in the live run), the bounty transfer
-  itself (203,588 tinybar), and the record lookups behind them. Each
+  transactions: publishing a verdict to HCS (measured 1,630,087
+  tinybar for a chunked verdict in the latest live run), the bounty transfer
+  itself (204,188 tinybar), and the record lookups behind them. Each
   is booked as a `network-fee` entry naming the transaction that
   incurred it. Two honest exclusions: a ledger entry does not book its
   own publication fee (infinite regress — measured 696,357 tinybar
@@ -146,12 +146,15 @@ visible in the demo: the careful filer's second filing is quoted from
 its updated ENS record at 50,000 tinybar with a 6,250,000-tinybar
 bounty, immediately after its first pass at 100,000 / 5,000,000.
 
-**Demo-period numbers (live run, 3 Dec 2026).** The desk pre-funds the
+**Demo-period numbers (live runs, 3 Dec 2026).** The desk pre-funds the
 bounty pool with 0.1 HBAR of its own float, and in the demo period it
-runs at a deliberate deficit: **earned 0.003 HBAR** (three settled
-fees) against **spent 0.16533067 HBAR** (11,250,000 tinybar of
-bounties + 5,283,067 tinybar of network fees), net **−0.16233067
-HBAR**. That is the design, stated plainly rather than hidden: the
+runs at a deliberate deficit. The full live demo ran twice on 3 Dec
+(the second run under the PassOnce name, after the project rename;
+both runs wrote to the same public topic, and the totals below are
+the cumulative ledger read back from that topic): **earned 0.0055
+HBAR** (six settled fees) against **spent 0.33081704 HBAR**
+(22,500,000 tinybar of bounties + 10,581,704 tinybar of network
+fees), net **−0.32531704 HBAR**. That is the design, stated plainly rather than hidden: the
 bounty is the institution paying for first-time-correct filings —
 cheaper than staff re-processing rejected paperwork — and the fees
 recover part of the cost. The ledger's job is to make that subsidy
@@ -162,15 +165,14 @@ explicit and auditable, per transaction.
   (also readable via the mirror node REST API).
 - Desk account and its full transaction history:
   [HashScan account 0.0.11682288](https://hashscan.io/testnet/account/0.0.11682288).
-- Desk rules and filer records: ENS name `berkasbenar.eth` on Sepolia
-  ENSv2 (text records `berkasbenar.checklist-hash`,
-  `berkasbenar.fee-schedule`, `berkasbenar.hcs-topic`,
-  `berkasbenar.pool-token`; filer records on `careful.` /
-  `sloppy.berkasbenar.eth`).
+- Desk rules and filer records: ENS name `passonce.eth` on Sepolia
+  ENSv2 (text records `passonce.checklist-hash`,
+  `passonce.fee-schedule`, `passonce.hcs-topic`,
+  `passonce.pool-token`; filer records on `careful.` /
+  `sloppy.passonce.eth`).
 - Public directory (live data, no server): `docs/` in this repo,
   published via GitHub Pages at
-  `https://<github-owner>.github.io/berkasbenar/` once the repo is
-  public (placeholder — set the real URL when Pages is enabled).
+  https://margarinx2000.github.io/passonce/
 
 ## License
 
