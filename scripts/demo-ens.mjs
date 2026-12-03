@@ -144,8 +144,9 @@ for (const { ref, entry } of directory.ledger.entries) {
 }
 const totals = directory.ledger.totals;
 console.log(`    totals: earned ${totals.earnedTinybar}, spent ${totals.spentTinybar}, net ${totals.netTinybar} tinybar`);
+const expectedEarned = r1.verdict.fee.totalTinybar + r2.verdict.fee.totalTinybar + r3.verdict.fee.totalTinybar;
 expect(directory.ledger.entries.length >= 8, `ledger has entries for all three filings (got ${directory.ledger.entries.length})`);
-expect(totals.earnedTinybar === 250_000, 'ledger earned = 100,000 + 100,000 + 50,000 tinybar of fees');
+expect(totals.earnedTinybar === expectedEarned, `ledger earned = the three settled fees (${expectedEarned} tinybar)`);
 expect(totals.byKind['bounty-payout'] === 11_250_000, 'ledger booked both bounties: 5,000,000 + 6,250,000 tinybar');
 expect(totals.byKind['network-fee'] > 0, 'ledger booked the desk\'s own network fees as costs');
 

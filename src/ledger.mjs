@@ -32,7 +32,8 @@ import { HcsVerdictLog } from './verdictlog.mjs';
  *
  * Two honest exclusions, by construction:
  *  - The ledger does not book the publication fee of its own entries
- *    (that would recurse forever). Each is ~0.0001 HBAR and is visible
+ *    (that would recurse forever). Measured on the live topic, one
+ *    entry costs 696,357 tinybar (≈0.007 HBAR) in network fees, visible
  *    in the desk account's HashScan transaction history.
  *  - ENS record writes are paid in Sepolia ETH gas, not HBAR; they are
  *    described in the README's economic model, not in this HBAR ledger.

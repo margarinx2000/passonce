@@ -182,7 +182,7 @@ ${filerRows}
 ${wallCards}
 
 <h2>Revenue &amp; cost ledger</h2>
-<p>The desk's public books for the demo period, ${e(ledgerSource)}. The desk earns metered x402 fees and pays its own way: first-pass bounties, and the Hedera network fees for publishing verdicts and moving money. Every amount below names the on-chain transaction it came from. (Each ledger entry's own publication fee, about 0.0001 HBAR, is not self-recorded; it is visible in the desk account's HashScan history.)</p>
+<p>The desk's public books for the demo period, ${e(ledgerSource)}. The desk earns metered x402 fees and pays its own way: first-pass bounties, and the Hedera network fees for publishing verdicts and moving money. Every amount below names the on-chain transaction it came from. (Each ledger entry's own publication fee, 696,357 tinybar ≈ 0.007 HBAR in the live run, is not self-recorded; it is visible in the desk account's HashScan history.)</p>
 <div class="grid">
   <div class="stat"><b>${e(formatHbar(ledgerTotals.earnedTinybar))} HBAR</b>earned (fees in)</div>
   <div class="stat"><b>${e(formatHbar(ledgerTotals.spentTinybar))} HBAR</b>spent (bounties + network fees)</div>
