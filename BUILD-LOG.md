@@ -257,6 +257,138 @@ the v2 registry `0xd4ebcbbd…`; ens.mjs/tiers.mjs would need rework),
 (c) keep the leg as implemented-and-tested code with the live run
 documented as blocked by the ENS testnet deployment itself.
 
+### ENSv2 migration — DONE live (3 Dec 2026, later session)
+
+Decision record: option (a) from the list above was taken — the ENS
+leg moved to the ENSv2 Sepolia deployment. Option (b), the ~$8 mainnet
+name, was NOT needed and Mantri's confirmation was never required; no
+mainnet was touched and no real money moved (Sepolia ETH + MockUSDC
+are faucet assets). The legacy client (`src/ens.mjs`) stays intact in
+the tree; the v2 client lives alongside it and is selected with
+`ENS_MODE=v2` (`.env` now carries that line).
+
+Research (primary sources, verified on-chain before any code ran):
+ENS docs deployment table for Sepolia ENSv2, cross-checked against
+ensdomains/contracts-v2 @ `07e55a05` sources and live state reads.
+ETH Registry `0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4`, ETH
+Registrar `0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3`,
+StandardRentPriceOracle `0x8196665d4ca7488b6474a9ec8e7d2719fb42263a`,
+UserRegistryImpl `0x9bd8a88719068d09ecee662f36c0e3856708366a`,
+PermissionedResolverImpl `0x115eb53f0c60696633855f90b138178fb40b2b2c`,
+VerifiableFactory `0xda70306c98e97ece36f997a21368e53298572991`,
+MockUSDC `0x240b0316df57887dbbe58b586508b19e633a14aa` (the registrar's
+payment token; ETH is not accepted). Registrar facts read live:
+MIN_COMMITMENT_AGE 60 s, MIN_REGISTER_DURATION 28 days, payment pulled
+as ERC20 via transferFrom to beneficiary
+`0x84D3a426D4E12E955d1DF95db0B24fe26afE39D3`. `berkasbenar` was
+available on ENSv2; 1-year price 8.000021 USDC (premium 0). One dead
+end documented for honesty: the deployed PublicResolverV2 gates name
+writes on the legacy NameWrapper, so fresh v2 names cannot use it —
+records live in a desk-owned PermissionedResolver proxy instead.
+
+Code (commits `333d501`, `45f82db`, `551a4ea`, `9cd8a2a`, `2bbf77a`):
+
+- `src/ens-v2.mjs` — ENSv2 client with the SAME surface as the legacy
+  client, so `EnsTierStore` (unchanged logic, loud `EnsRecordMissing`
+  refusal included), the setup scripts and the demo work unmodified.
+  Registration flow: deploy the desk's UserRegistry + PermissionedResolver
+  proxies via the VerifiableFactory (CREATE2, deployer+salt) -> setParent
+  -> mint/approve MockUSDC -> commit -> poll this RPC's head timestamp
+  until ripe -> register. Text writes are `setText(dnsEncodedName, key,
+  value)` on the resolver proxy (batched via its multicall); reads are
+  ENSIP-10 `resolve(name, text(node, key))`.
+- `src/ens-factory.mjs` — `createEnsClientForMode` selects v1/v2;
+  `src/config.mjs` gained `ensMode` (env `ENS_MODE`, default `v1`);
+  `src/server.mjs` builds the tier store through the factory.
+- `scripts/setup-ens-v2.mjs` — idempotent v2 setup (register, subnames,
+  desk rules, filer records, read-back + `assertDeskRules`).
+  `scripts/demo-ens.mjs` now defaults `ENS_MODE=v2`.
+
+Three real bugs found and fixed during the live runs:
+
+- `VerifiableFactory.predictProxyAddress` takes the DEPLOYER, not the
+  implementation (the address is implementation-independent). The first
+  prediction was a phantom; the UserRegistry proxy had actually
+  deployed at `0x1A4F38aBAe8430C60D640FBB97Ba1cc8b26CfA42`. Fixed in
+  `9cd8a2a` with an ABI parameter-name regression pin.
+- `getRegisterPrice` returns a positional tuple in this viem version;
+  destructuring `.base` off it printed NaN rent. Fixed in `9cd8a2a`.
+- viem's ABI encoder mangles a raw `Uint8Array` passed to a `bytes`
+  parameter (it emits comma-joined decimal text into the calldata; the
+  RPC rejects it as invalid hex). This killed the first desk-rules
+  multicall AFTER registration had already succeeded. The client now
+  hex-encodes the DNS packet first (`dnsEncodedName`, commit `2bbf77a`,
+  with a regression test asserting the encoded calldata is valid hex).
+
+Live setup evidence (Sepolia, wallet
+`0x3856bcd76E8DE9d224Fd6D7c5c2462283Cc3DC53`):
+
+- Desk infra proxies: UserRegistry
+  `0x1A4F38aBAe8430C60D640FBB97Ba1cc8b26CfA42`, PermissionedResolver
+  `0x524a1Dee9e17401CcA851278b7807480D577f291`.
+- Registration: commit tx
+  `0x715e62938013ec29bdf07e349a2bd671739918aa200f236c4b5c9544fefcd025`,
+  register tx
+  `0x42b70c7fd7864ae56fb4f462f50c3fc30184021e4fb8e3b6eef6dafa3f1d2b6d`,
+  rent 8,000,021 MockUSDC base units for 1 year. Infra transactions:
+  resolver deploy
+  `0x1be2e5c2872f1fb0f39f3a0aabd6b1c75ea777e9c72d5053a7c2ca9c8603071f`,
+  setParent
+  `0x73414e60c932efeab4a2d63436d38607ebff2e08fbcde1540ba0f939eb1640f9`,
+  MockUSDC mint
+  `0x67ef60043ba6297fec1b2a5662b7162e8af912314c9b73d5db21c87e1a071028`,
+  approve
+  `0x2c13b93ffde095c601a2054bd2e5916a2220c244d0cc7dbd9303b886a757d8cb`.
+- Subnames: `careful.berkasbenar.eth` created in tx
+  `0xa4845454f41a9e728e4bdad1a4bcf0a643dda3c5a16b41ff86cd1f095cda8c16`,
+  `sloppy.berkasbenar.eth` in tx
+  `0x0b9df057efd11d091f7c6ed40d612f2975d00110fb2a4180d4e55a344c4b269e`.
+- Desk rules published in tx
+  `0x5ce27bd9d2839bf1f161628920b61bb910ac0d2f0301f0c7e7f099b8c25efc5a`
+  (checklist-hash, fee-schedule, hcs-topic `0.0.11710053`, pool-token)
+  and verified by read-back through `assertDeskRules` — the same check
+  the server runs at boot. Filer records initialised: careful tx
+  `0x0bacbe8c39aee1424803fd3ed7c86c6a9063abda92df7e031ab16d09ec4e154d`,
+  sloppy tx
+  `0xbd27a474f9d7f7ab9d4d91c53e2b8122fcd12b1e20d5f47f7594e248447354ef`.
+
+Full proof (`node scripts/demo-ens.mjs`, ENSv2 + Hedera testnet, all
+17 expectations PASS):
+
+- Desk rules read from ENS at boot: checklist hash
+  `70d99485c081d6066cedc62dd78578c2892bc3e844556498d7b300cd3a3dbb66`,
+  fee schedule base 20,000 + 10,000/item, bounty 5,000,000 tinybar,
+  HCS topic `0.0.11710053` matching the live topic.
+- Careful seeded to {2, 2} on ENS (seed tx
+  `0xc73dfa59336e6ca58b054291760787ac76d1b9b9e5ee13551cbd3a27f03a0040`),
+  read back as tier "standard".
+- Sloppy, messy: rejected (5 items named), fee 100,000 tinybar at its
+  ENS "new" tier, settlement `0.0.7162784@1796285316.544342624`,
+  verdict at HCS seq 7; ENS record -> {1, 0}, tier "watched".
+- Careful, clean: accepted-first-pass at standard pricing, fee
+  100,000 tinybar, settlement `0.0.7162784@1796285339.026468371`,
+  bounty 5,000,000 tinybar paid in tx
+  `0.0.11682288@1796285343.691801165`, HCS seq 9; ENS record -> {3, 3},
+  tier flips to "trusted".
+- Careful, second clean filing: repriced from the ENS-read tier — fee
+  50,000 tinybar, bounty 6,250,000 tinybar paid in tx
+  `0.0.11682288@1796285381.746052782`, settlement
+  `0.0.7162784@1796285379.823149655`, HCS seq 11; ENS record -> {4, 4}.
+- Directory lists all 3 verdicts with filer records read from ENS.
+
+Cross-check: the public resolution path converges — reading through
+the deployed UniversalResolverV2
+`0x24e1d8e068620b647ca097f961a61055f4f42d72` returns exactly the direct
+resolver values for `berkasbenar.eth` (hcs-topic) and for
+`careful.berkasbenar.eth` (attempts/first-passes = 4/4 after the demo).
+
+Final balances: Sepolia wallet 49999999737361716 wei ETH and
+91,999,979 MockUSDC base units (100 minted, 8,000,021 rent paid).
+Hedera (mirror node): desk `0.0.11682288` 977.46530157 HBAR, careful
+`0.0.11710035` 10.159 HBAR, sloppy `0.0.11710041` 9.9965 HBAR — the
+desk's outflow matches the two bounties plus fees. `npm test`: 33/33
+pass. Final ENS records: careful {4, 4} trusted, sloppy {1, 0} watched.
+
 ### HCS-14: interface stub only — tooling blocked, nothing registered
 
 `src/hcs14.mjs` defines the identity-provider interface the desk will
