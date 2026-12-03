@@ -28,7 +28,10 @@ export function loadEnv(path = new URL('../.env', import.meta.url).pathname) {
     payoutMode: process.env.PAYOUT_MODE || 'mock',
     port: Number(process.env.PORT || 4021),
     // ENS leg (Day 2): TIER_MODE=ens prices filers from their ENS records.
+    // ENS_MODE picks the deployment: 'v2' (Sepolia ENSv2, the live target)
+    // or 'v1' (Sepolia legacy, registration provably blocked there).
     tierMode: process.env.TIER_MODE || 'memory',
+    ensMode: process.env.ENS_MODE || 'v1',
     ensRpcUrl: process.env.ENS_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
     ensOwnerPrivateKey: process.env.ENS_OWNER_PRIVATE_KEY || '',
     ensDeskName: process.env.ENS_DESK_NAME || 'berkasbenar.eth',

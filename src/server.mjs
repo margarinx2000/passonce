@@ -5,7 +5,7 @@ import { HttpFacilitator, MockFacilitator } from './facilitator.mjs';
 import { createVerdictLog } from './verdictlog.mjs';
 import { createPayout } from './payout.mjs';
 import { MemoryTierStore, EnsTierStore } from './tiers.mjs';
-import { createEnsClient } from './ens.mjs';
+import { createEnsClientForMode } from './ens-factory.mjs';
 import { MockConverter } from './swap.mjs';
 import { publishedChecklist, checklistHash } from './checklist.mjs';
 import { FEE_SCHEDULE } from './fees.mjs';
@@ -38,7 +38,9 @@ export function buildTierStoreFromEnv(env) {
   if (!env.ensOwnerPrivateKey) {
     throw new Error('TIER_MODE=ens but ENS_OWNER_PRIVATE_KEY is not set in .env');
   }
-  const client = createEnsClient({ rpcUrl: env.ensRpcUrl, privateKey: env.ensOwnerPrivateKey });
+  const client = createEnsClientForMode({
+    mode: env.ensMode, rpcUrl: env.ensRpcUrl, privateKey: env.ensOwnerPrivateKey,
+  });
   const filerNameFor = (filerId) => {
     const label = env.ensFilerLabels[filerId];
     if (!label) {

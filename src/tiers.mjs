@@ -73,7 +73,9 @@ export class EnsTierStore {
    * @param {string} opts.deskEnsName - the desk's ENS name (parent of the filer subnames).
    * @param {(filerId: string) => string} opts.filerNameFor - maps a filer id to its ENS name.
    * @param {object} opts.client - ENS client with readText/setTexts
-   *   (see src/ens.mjs createEnsClient; injected so tests can use a fake).
+   *   (src/ens.mjs createEnsClient, src/ens-v2.mjs createEnsV2Client, or
+   *   the mode-switching factory in src/ens-factory.mjs; injected so
+   *   tests can use a fake).
    * @param {string[]} [opts.knownFilerIds] - filers the directory lists.
    */
   constructor({ deskEnsName, filerNameFor, client, knownFilerIds = [] }) {
