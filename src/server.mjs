@@ -7,13 +7,19 @@ import { createPayout } from './payout.mjs';
 import { MemoryTierStore, EnsTierStore } from './tiers.mjs';
 import { createEnsClientForMode } from './ens-factory.mjs';
 import { createConverter } from './swap.mjs';
+import { renderDirectoryHtml } from './directory.mjs';
+import { fetchHcsVerdicts } from './hcsread.mjs';
 import { publishedChecklist, checklistHash } from './checklist.mjs';
 import { FEE_SCHEDULE } from './fees.mjs';
 
 /**
  * Desk HTTP service.
  *
- *   GET  /            directory (desk rules, filers + tiers, verdict wall)
+ *   GET  /            directory — HTML page for browsers (Accept:
+ *                     text/html), JSON otherwise. The page's verdict wall
+ *                     is read live from the HCS topic via the mirror node
+ *                     when the desk logs to HCS.
+ *   GET  /api/directory  the directory as JSON, always.
  *   GET  /checklist   the published checklist + fee schedule
  *   GET  /verdicts    the public verdict log mirror
  *   POST /applications  x402-gated submission. Header: x-filer-id.
@@ -101,12 +107,37 @@ async function readBody(req) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-export function createDeskServer(desk) {
+export function createDeskServer(desk, { ensDeskName = '' } = {}) {
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
-      if (req.method === 'GET' && url.pathname === '/') {
+      if (req.method === 'GET' && url.pathname === '/api/directory') {
         return sendJson(res, 200, await desk.directory());
+      }
+      if (req.method === 'GET' && url.pathname === '/') {
+        const directory = await desk.directory();
+        if (!(req.headers.accept ?? '').includes('text/html')) {
+          return sendJson(res, 200, directory);
+        }
+        // The wall on the page is the chain's own record: read the verdicts
+        // back from the HCS topic when the desk logs to one. A mirror-node
+        // failure falls back to the desk's local mirror, labelled as such
+        // on the page — never silently.
+        const hcsTopicId = desk.verdictLog.topicId ?? '';
+        let hcsVerdicts;
+        if (hcsTopicId) {
+          try {
+            hcsVerdicts = await fetchHcsVerdicts(hcsTopicId);
+          } catch {
+            hcsVerdicts = undefined;
+          }
+        }
+        const html = renderDirectoryHtml({
+          directory, hcsVerdicts, hcsTopicId, ensDeskName,
+          generatedAt: new Date().toISOString(),
+        });
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(html);
       }
       if (req.method === 'GET' && url.pathname === '/checklist') {
         return sendJson(res, 200, { checklist: publishedChecklist(), feeSchedule: FEE_SCHEDULE });
@@ -162,7 +193,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       process.exit(1);
     }
   }
-  const server = createDeskServer(desk);
+  const server = createDeskServer(desk, { ensDeskName: env.tierMode === 'ens' ? env.ensDeskName : '' });
   server.listen(env.port, () => {
     console.log(`BerkasBenar desk "${env.deskName}" listening on http://localhost:${env.port}`);
     console.log(`facilitator mode: ${env.facilitatorMode}, payout mode: ${env.payoutMode}, tier mode: ${env.tierMode}, converter mode: ${env.converterMode}, HCS topic: ${env.hcsTopicId || '(in-memory log)'}`);
