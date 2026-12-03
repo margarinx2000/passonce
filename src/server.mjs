@@ -209,7 +209,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const server = createDeskServer(desk, { ensDeskName: env.tierMode === 'ens' ? env.ensDeskName : '' });
   server.listen(env.port, () => {
-    console.log(`BerkasBenar desk "${env.deskName}" listening on http://localhost:${env.port}`);
+    console.log(`PassOnce desk "${env.deskName}" listening on http://localhost:${env.port}`);
     console.log(`facilitator mode: ${env.facilitatorMode}, payout mode: ${env.payoutMode}, tier mode: ${env.tierMode}, converter mode: ${env.converterMode}, HCS topic: ${env.hcsTopicId || '(in-memory log)'}`);
   });
 }

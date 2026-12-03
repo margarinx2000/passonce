@@ -21,7 +21,7 @@ export function loadEnv(path = new URL('../.env', import.meta.url).pathname) {
   return {
     deskAccountId: process.env.DESK_ACCOUNT_ID || '0.0.700000',
     deskPrivateKey: process.env.DESK_PRIVATE_KEY || '',
-    deskName: process.env.DESK_NAME || 'berkasbenar-desk',
+    deskName: process.env.DESK_NAME || 'passonce-desk',
     facilitatorUrl: process.env.FACILITATOR_URL || 'https://api.testnet.blocky402.com',
     facilitatorMode: process.env.FACILITATOR_MODE || 'mock',
     hcsTopicId: process.env.HCS_TOPIC_ID || '',
@@ -35,7 +35,7 @@ export function loadEnv(path = new URL('../.env', import.meta.url).pathname) {
     ensRpcUrl: process.env.ENS_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
     ensOwnerPrivateKey: process.env.ENS_OWNER_PRIVATE_KEY || '',
     ensOwnerAddress: process.env.ENS_OWNER_ADDRESS || '',
-    ensDeskName: process.env.ENS_DESK_NAME || 'berkasbenar.eth',
+    ensDeskName: process.env.ENS_DESK_NAME || 'passonce.eth',
     ensFilerLabels,
     // Uniswap leg (Day 3): CONVERTER_MODE=uniswap prices the pool top-up
     // through the Trading API. The API key is issued in the Uniswap

@@ -9,11 +9,11 @@
  *  - MemoryTierStore: in-memory, for the local demo and tests.
  *  - EnsTierStore: the product form. The record lives as text records on the
  *    filer's ENS name (subname under the desk's parent name):
- *      berkasbenar.attempts      = "7"
- *      berkasbenar.first-passes  = "6"
+ *      passonce.attempts      = "7"
+ *      passonce.first-passes  = "6"
  *    and the desk's own rules live on the desk's name:
- *      berkasbenar.checklist-hash, berkasbenar.fee-schedule,
- *      berkasbenar.hcs-topic, berkasbenar.pool-token
+ *      passonce.checklist-hash, passonce.fee-schedule,
+ *      passonce.hcs-topic, passonce.pool-token
  *    Remove ENS and the product breaks: a filer with no ENS record cannot be
  *    priced at all (EnsRecordMissing), and the desk refuses to boot when its
  *    own published rules cannot be read back from its ENS name or do not
@@ -25,15 +25,15 @@ export class NotConfigured extends Error {}
 export class EnsRecordMissing extends Error {}
 
 export const FILER_TEXT_KEYS = {
-  attempts: 'berkasbenar.attempts',
-  firstPasses: 'berkasbenar.first-passes',
+  attempts: 'passonce.attempts',
+  firstPasses: 'passonce.first-passes',
 };
 
 export const DESK_TEXT_KEYS = {
-  checklistHash: 'berkasbenar.checklist-hash',
-  feeSchedule: 'berkasbenar.fee-schedule',
-  hcsTopic: 'berkasbenar.hcs-topic',
-  poolToken: 'berkasbenar.pool-token',
+  checklistHash: 'passonce.checklist-hash',
+  feeSchedule: 'passonce.fee-schedule',
+  hcsTopic: 'passonce.hcs-topic',
+  poolToken: 'passonce.pool-token',
 };
 
 export class MemoryTierStore {

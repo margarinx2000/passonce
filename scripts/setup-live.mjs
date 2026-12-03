@@ -1,4 +1,4 @@
-// BerkasBenar live-gate setup — run once against Hedera testnet.
+// PassOnce live-gate setup — run once against Hedera testnet.
 //
 //   node scripts/setup-live.mjs
 //
@@ -61,7 +61,7 @@ const careful = await createFiler('careful');
 const sloppy = await createFiler('sloppy');
 
 const topicTx = await new TopicCreateTransaction()
-  .setTopicMemo('BerkasBenar public verdict log (ETHGlobal Agentic Markets)')
+  .setTopicMemo('PassOnce public verdict log (ETHGlobal Agentic Markets)')
   .execute(client);
 const topicReceipt = await topicTx.getReceipt(client);
 const topicId = topicReceipt.topicId.toString();

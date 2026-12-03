@@ -1,4 +1,4 @@
-// BerkasBenar demo spine — the whole core loop, locally, no funds.
+// PassOnce demo spine — the whole core loop, locally, no funds.
 //
 //   node scripts/demo.mjs
 //
@@ -41,7 +41,7 @@ const keys = new Map([
 ]);
 
 const desk = new Desk({
-  name: 'berkasbenar-desk',
+  name: 'passonce-desk',
   accountId: DESK_ACCOUNT,
   facilitator: new MockFacilitator({ feePayer: FEE_PAYER, keys }),
   verdictLog: new MemoryVerdictLog(),

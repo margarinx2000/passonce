@@ -11,7 +11,7 @@ import { carefulApplication, sloppyApplication } from '../src/profiles.mjs';
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
 
 const entry = (over) => ledgerEntry({
-  desk: 'berkasbenar-desk', accountId: '0.0.11682288',
+  desk: 'passonce-desk', accountId: '0.0.11682288',
   kind: 'fee-income', direction: 'in', amountTinybar: 100_000, ...over,
 });
 
@@ -78,7 +78,7 @@ test('fetchHcsLedger keeps only ledger payloads; fetchHcsVerdicts only verdicts'
 /** A desk on stub legs whose verdict log and payout report network fees. */
 function stubDesk(ledgerLog) {
   return new Desk({
-    name: 'berkasbenar-desk',
+    name: 'passonce-desk',
     accountId: '0.0.11682288',
     facilitator: {
       feePayer: async () => '0.0.7162784',

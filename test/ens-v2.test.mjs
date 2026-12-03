@@ -63,12 +63,12 @@ test('resolver role bitmaps match PermissionedResolverLib', () => {
 });
 
 test('parseEnsV2Name splits the two supported shapes and refuses deeper names', () => {
-  assert.deepEqual(parseEnsV2Name('berkasbenar.eth'), { kind: 'eth-name', label: 'berkasbenar' });
-  assert.deepEqual(parseEnsV2Name('careful.berkasbenar.eth'), {
-    kind: 'subname', label: 'careful', parentLabel: 'berkasbenar',
+  assert.deepEqual(parseEnsV2Name('passonce.eth'), { kind: 'eth-name', label: 'passonce' });
+  assert.deepEqual(parseEnsV2Name('careful.passonce.eth'), {
+    kind: 'subname', label: 'careful', parentLabel: 'passonce',
   });
-  assert.throws(() => parseEnsV2Name('a.b.berkasbenar.eth'), /only handles/);
-  assert.throws(() => parseEnsV2Name('berkasbenar.xyz'), /only handles/);
+  assert.throws(() => parseEnsV2Name('a.b.passonce.eth'), /only handles/);
+  assert.throws(() => parseEnsV2Name('passonce.xyz'), /only handles/);
 });
 
 test('proxy salts are deterministic per purpose and distinct', () => {
@@ -90,10 +90,10 @@ test('factory prediction takes (deployer, salt), NOT the implementation', () => 
 test('DNS wire encoding used for resolver calls is the canonical packet form', () => {
   // PermissionedResolver setters/resolve take DNS-encoded names:
   // <len><label>...<0>. This is what keys records by namehash on chain.
-  const bytes = packetToBytes('careful.berkasbenar.eth');
+  const bytes = packetToBytes('careful.passonce.eth');
   const expected = [
     7, ...Buffer.from('careful'),
-    11, ...Buffer.from('berkasbenar'),
+    8, ...Buffer.from('passonce'),
     3, ...Buffer.from('eth'),
     0,
   ];
@@ -106,13 +106,13 @@ test('dnsEncodedName hex-encodes the packet so ABI encoding stays valid hex', ()
   // text inside the calldata (RPC: "cannot unmarshal invalid hex
   // string"), which killed the first live desk-rules write. The client
   // must hand the encoder a hex string instead.
-  assert.equal(dnsEncodedName('berkasbenar.eth'), '0x0b6265726b617362656e61720365746800');
+  assert.equal(dnsEncodedName('passonce.eth'), '0x08706173736f6e63650365746800');
   const abi = parseAbi(['function setText(bytes name, string key, string value)']);
   const data = encodeFunctionData({
-    abi, functionName: 'setText', args: [dnsEncodedName('berkasbenar.eth'), 'k', 'v'],
+    abi, functionName: 'setText', args: [dnsEncodedName('passonce.eth'), 'k', 'v'],
   });
   assert.match(data, /^0x[0-9a-f]+$/);
-  assert.ok(data.includes('0b6265726b617362656e61720365746800'));
+  assert.ok(data.includes('08706173736f6e63650365746800'));
 });
 
 test('factory selects the client implementation by mode', () => {
@@ -123,7 +123,7 @@ test('factory selects the client implementation by mode', () => {
   // A read-only v2 client refuses a registration write before any
   // network access (the wallet check comes first in registerEthName).
   return assert.rejects(
-    () => v2.registerEthName('berkasbenar', { secret: `0x${'00'.repeat(32)}` }),
+    () => v2.registerEthName('passonce', { secret: `0x${'00'.repeat(32)}` }),
     /read-only/,
   );
 });
@@ -151,7 +151,7 @@ function fakeV2Client(seed = {}) {
   };
 }
 
-const DESK_NAME = 'berkasbenar.eth';
+const DESK_NAME = 'passonce.eth';
 const CAREFUL = '0.0.1111';
 
 test('EnsTierStore runs unchanged on the v2 client surface', async () => {

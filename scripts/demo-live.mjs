@@ -1,4 +1,4 @@
-// BerkasBenar demo spine on LIVE Hedera testnet — the Day-1 gate run.
+// PassOnce demo spine on LIVE Hedera testnet — the Day-1 gate run.
 //
 //   node scripts/demo-live.mjs
 //

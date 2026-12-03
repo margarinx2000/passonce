@@ -36,7 +36,7 @@ import { namehash, labelhash, packetToBytes } from 'viem/ens';
  *
  * How ENSv2 differs from the legacy client in src/ens.mjs:
  *
- * - Names live in a HIERARCHY of registries. `berkasbenar.eth` is an
+ * - Names live in a HIERARCHY of registries. `passonce.eth` is an
  *   ERC1155 entry in the ETH Registry; its subnames live in a dedicated
  *   UserRegistry (a VerifiableFactory proxy of UserRegistryImpl) that is
  *   stored as the name's subregistry. Registry reads/writes are per-label
@@ -256,7 +256,15 @@ const erc20Abi = parseAbi([
   'function decimals() view returns (uint8)',
 ]);
 
-/** Deterministic VerifiableFactory salt for a desk-owned proxy. */
+/**
+ * Deterministic VerifiableFactory salt for a desk-owned proxy.
+ * FROZEN CONSTANT, not a display name: the `berkasbenar:` seed derives the
+ * CREATE2 addresses of the desk's already-deployed UserRegistry and
+ * PermissionedResolver proxies, which hold every live ENS record. The
+ * project was renamed to PassOnce on 3 Dec 2026, but changing this seed
+ * would point the client at undeployed proxies and orphan the records;
+ * the seed string stays exactly as deployed.
+ */
 export const proxySalt = (purpose) => BigInt(keccak256(toBytes(`berkasbenar:${purpose}:v1`)));
 
 /**

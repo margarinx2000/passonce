@@ -1,4 +1,4 @@
-// BerkasBenar demo spine with the ENS tier store ACTIVE — the Day-2 proof.
+// PassOnce demo spine with the ENS tier store ACTIVE — the Day-2 proof.
 //
 //   node scripts/demo-ens.mjs
 //

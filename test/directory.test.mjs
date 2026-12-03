@@ -76,7 +76,7 @@ test('formatHbar renders tinybar without float error', () => {
 
 const sampleDirectory = {
   desk: {
-    name: 'berkasbenar-desk',
+    name: 'passonce-desk',
     accountId: '0.0.11682288',
     checklist: { hash: '70d99485', items: [{ id: 'id-format', label: 'ID format valid' }] },
     feeSchedule: { baseTinybar: 20_000, perItemTinybar: 10_000, baseBountyTinybar: 5_000_000 },
@@ -97,9 +97,9 @@ const sampleDirectory = {
 };
 
 test('directory page shows desk, filers, tiers and the verdict wall', () => {
-  const html = renderDirectoryHtml({ directory: sampleDirectory, hcsTopicId: '0.0.11710053', ensDeskName: 'berkasbenar.eth' });
-  assert.match(html, /BerkasBenar/);
-  assert.match(html, /berkasbenar\.eth/);
+  const html = renderDirectoryHtml({ directory: sampleDirectory, hcsTopicId: '0.0.11710053', ensDeskName: 'passonce.eth' });
+  assert.match(html, /PassOnce/);
+  assert.match(html, /passonce\.eth/);
   assert.match(html, /0\.0\.11682288/);
   assert.match(html, /trusted/);
   assert.match(html, /100%/); // 4/4 first-pass rate

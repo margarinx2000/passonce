@@ -1,4 +1,4 @@
-// BerkasBenar ENS setup on Sepolia ENSv2 — the Day-2 gate, v2 substrate.
+// PassOnce ENS setup on Sepolia ENSv2 — the Day-2 gate, v2 substrate.
 //
 //   node scripts/setup-ens-v2.mjs [--seed-careful=A,F] [--seed-sloppy=A,F]
 //
@@ -8,7 +8,7 @@
 // deployment the ENS prize track names. One-time (idempotent) setup,
 // signed by the throwaway ENS owner wallet from .env
 // (ENS_OWNER_PRIVATE_KEY):
-//   1. register the desk's name (ENS_DESK_NAME, default berkasbenar.eth)
+//   1. register the desk's name (ENS_DESK_NAME, default passonce.eth)
 //      through the ENSv2 ETH Registrar (commit -> wait -> register),
 //      paid in MockUSDC; the registration deploys/uses the desk's
 //      UserRegistry (subnames) and PermissionedResolver (records) proxies
@@ -16,10 +16,10 @@
 //   2. create the filer subnames careful.<desk> and sloppy.<desk> in the
 //      desk's UserRegistry;
 //   3. publish the desk's rules as text records on the desk name:
-//      berkasbenar.checklist-hash / berkasbenar.fee-schedule /
-//      berkasbenar.hcs-topic / berkasbenar.pool-token;
-//   4. initialise each filer's first-pass record (berkasbenar.attempts /
-//      berkasbenar.first-passes) if absent — registration is what makes a
+//      passonce.checklist-hash / passonce.fee-schedule /
+//      passonce.hcs-topic / passonce.pool-token;
+//   4. initialise each filer's first-pass record (passonce.attempts /
+//      passonce.first-passes) if absent — registration is what makes a
 //      filer priceable at all; the desk refuses unregistered filers.
 //   5. read everything back and run the same assertDeskRules check the
 //      server runs at boot.
@@ -88,7 +88,7 @@ if (currentOwner === owner) {
   throw new Error(`${deskName} is owned by ${currentOwner} on ENSv2, not by the ENS wallet ${owner}`);
 } else {
   if (!(await client.available(label))) throw new Error(`${label}.eth is not available on ENSv2`);
-  const secret = `0x${Buffer.from(`berkasbenar-v2-${Date.now()}`).toString('hex').padEnd(64, '0').slice(0, 64)}`;
+  const secret = `0x${Buffer.from(`passonce-v2-${Date.now()}`).toString('hex').padEnd(64, '0').slice(0, 64)}`;
   const reg = await client.registerEthName(label, { durationSec: ONE_YEAR, secret });
   console.log(`registered ${deskName} on ENSv2: commit ${reg.commitTx}, register ${reg.registerTx}, rent ${reg.priceWei} MockUSDC base units`);
   console.log(`infra transactions: ${JSON.stringify(reg.infraTxs)}`);

@@ -58,7 +58,7 @@ export class Desk {
       payTo: this.accountId,
       amountTinybar: quote.totalTinybar,
       feePayer,
-      description: `BerkasBenar submission fee: base + ${CHECKLIST.length} checklist items, tier ${quote.tier}`,
+      description: `PassOnce submission fee: base + ${CHECKLIST.length} checklist items, tier ${quote.tier}`,
     });
     return { record, quote, requirements };
   }
@@ -99,7 +99,7 @@ export class Desk {
       const paid = await this.payout.pay({
         toAccountId: filerId,
         amountTinybar: b.amountTinybar,
-        memo: `BerkasBenar first-pass bounty ${applicationId}`,
+        memo: `PassOnce first-pass bounty ${applicationId}`,
       });
       bounty = { amountTinybar: b.amountTinybar, txId: paid.txId };
       this.bountiesPaidTinybar += b.amountTinybar;

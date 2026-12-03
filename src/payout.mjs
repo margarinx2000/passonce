@@ -54,7 +54,7 @@ export class HederaPayout {
     const tx = await new TransferTransaction()
       .addHbarTransfer(this.accountId, Hbar.fromTinybars(-amountTinybar))
       .addHbarTransfer(toAccountId, Hbar.fromTinybars(amountTinybar))
-      .setTransactionMemo(memo ?? 'BerkasBenar first-pass bounty')
+      .setTransactionMemo(memo ?? 'PassOnce first-pass bounty')
       .execute(this.client);
     const receipt = await tx.getReceipt(this.client);
     if (receipt.status.toString() !== 'SUCCESS') {

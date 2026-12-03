@@ -18,7 +18,7 @@ import { checklistHash } from '../src/checklist.mjs';
 import { registryAbi } from '../src/ens-v2.mjs';
 
 test('keccak256 matches viem on empty, short, and multi-block inputs', () => {
-  for (const input of ['', 'berkasbenar', 'a'.repeat(200), 'The quick brown fox jumps over the lazy dog']) {
+  for (const input of ['', 'passonce', 'a'.repeat(200), 'The quick brown fox jumps over the lazy dog']) {
     assert.equal(
       bytesToHex(keccak256(utf8(input))),
       viemKeccak(toBytes(input)).slice(2), // viemKeccak already returns hex
@@ -32,7 +32,7 @@ test('keccak256 matches viem on empty, short, and multi-block inputs', () => {
 });
 
 test('namehash and dnsEncode match viem/ens', () => {
-  for (const name of ['berkasbenar.eth', 'careful.berkasbenar.eth', 'sloppy.berkasbenar.eth']) {
+  for (const name of ['passonce.eth', 'careful.passonce.eth', 'sloppy.passonce.eth']) {
     assert.equal(bytesToHex(namehash(name)), viemNamehash(name).slice(2), `namehash ${name}`);
     assert.equal(bytesToHex(dnsEncode(name)), viemBytesToHex(packetToBytes(name)).slice(2), `dns ${name}`);
   }
@@ -40,23 +40,23 @@ test('namehash and dnsEncode match viem/ens', () => {
 });
 
 test('ABI encoder matches viem for the ENSv2 read calls', () => {
-  const mine = encodeCall('getResolver(string)', ['string'], ['berkasbenar']);
-  const theirs = encodeFunctionData({ abi: registryAbi, functionName: 'getResolver', args: ['berkasbenar'] });
+  const mine = encodeCall('getResolver(string)', ['string'], ['passonce']);
+  const theirs = encodeFunctionData({ abi: registryAbi, functionName: 'getResolver', args: ['passonce'] });
   assert.equal(mine, theirs.toLowerCase());
 
   const textAbi = parseAbi(['function text(bytes32 node, string key) view returns (string)']);
-  const mineText = encodeCall('text(bytes32,string)', ['bytes32', 'string'], [namehash('careful.berkasbenar.eth'), 'berkasbenar.attempts']);
+  const mineText = encodeCall('text(bytes32,string)', ['bytes32', 'string'], [namehash('careful.passonce.eth'), 'passonce.attempts']);
   const theirText = encodeFunctionData({
     abi: textAbi, functionName: 'text',
-    args: [viemNamehash('careful.berkasbenar.eth'), 'berkasbenar.attempts'],
+    args: [viemNamehash('careful.passonce.eth'), 'passonce.attempts'],
   });
   assert.equal(mineText, theirText.toLowerCase());
 
   const resolveAbi = parseAbi(['function resolve(bytes name, bytes data) view returns (bytes)']);
-  const mineResolve = encodeCall('resolve(bytes,bytes)', ['bytes', 'bytes'], [dnsEncode('berkasbenar.eth'), new Uint8Array([1, 2, 3])]);
+  const mineResolve = encodeCall('resolve(bytes,bytes)', ['bytes', 'bytes'], [dnsEncode('passonce.eth'), new Uint8Array([1, 2, 3])]);
   const theirResolve = encodeFunctionData({
     abi: resolveAbi, functionName: 'resolve',
-    args: [viemBytesToHex(packetToBytes('berkasbenar.eth')), '0x010203'],
+    args: [viemBytesToHex(packetToBytes('passonce.eth')), '0x010203'],
   });
   assert.equal(mineResolve, theirResolve.toLowerCase());
 });

@@ -1,4 +1,4 @@
-// BerkasBenar live gate, step 1 — ONE real Blocky402 x402 round trip.
+// PassOnce live gate, step 1 — ONE real Blocky402 x402 round trip.
 //
 //   node scripts/live-roundtrip.mjs
 //

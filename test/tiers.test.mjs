@@ -9,7 +9,7 @@ import {
 import { checklistHash } from '../src/checklist.mjs';
 import { FEE_SCHEDULE } from '../src/fees.mjs';
 
-const DESK_NAME = 'berkasbenar.eth';
+const DESK_NAME = 'passonce.eth';
 const CAREFUL = '0.0.1111';
 const SLOPPY = '0.0.2222';
 
