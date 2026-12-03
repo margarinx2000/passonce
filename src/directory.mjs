@@ -13,6 +13,8 @@
  * out. Every interpolated value is escaped.
  */
 
+import { summarizeLedger } from './ledger.mjs';
+
 export function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -24,12 +26,14 @@ export function escapeHtml(value) {
 
 const e = escapeHtml;
 
-/** tinybar -> HBAR string, trailing zeros trimmed (100000 -> "0.001"). */
+/** tinybar -> HBAR string, trailing zeros trimmed (100000 -> "0.001"). Sign-aware. */
 export function formatHbar(tinybar) {
-  const n = BigInt(tinybar ?? 0);
+  let n = BigInt(tinybar ?? 0);
+  const sign = n < 0n ? '-' : '';
+  if (n < 0n) n = -n;
   const whole = n / 100_000_000n;
   const frac = (n % 100_000_000n).toString().padStart(8, '0').replace(/0+$/, '');
-  return frac ? `${whole}.${frac}` : `${whole}`;
+  return frac ? `${sign}${whole}.${frac}` : `${sign}${whole}`;
 }
 
 const hashscanTx = (txId) => {
@@ -58,17 +62,41 @@ function verdictBadge(verdict) {
  * @param {Array}  [args.hcsVerdicts]  [{ seq, verdict }] read from the HCS
  *   topic via the mirror node; when present they are the wall (the local
  *   mirror in directory.verdicts is the fallback).
+ * @param {Array}  [args.hcsLedger]  [{ seq, entry }] ledger entries read
+ *   from the same HCS topic; when present they are the books (the local
+ *   mirror in directory.ledger is the fallback).
  * @param {string} [args.hcsTopicId]
  * @param {string} [args.ensDeskName]  the desk's ENS name, when in ENS mode.
  * @param {string} [args.generatedAt]  ISO timestamp for the footer.
  */
-export function renderDirectoryHtml({ directory, hcsVerdicts, hcsTopicId = '', ensDeskName = '', generatedAt = new Date().toISOString() }) {
+export function renderDirectoryHtml({ directory, hcsVerdicts, hcsLedger, hcsTopicId = '', ensDeskName = '', generatedAt = new Date().toISOString() }) {
   const { desk, filers } = directory;
   const wall = hcsVerdicts ?? (directory.verdicts ?? []).map((entry) => ({ seq: entry.seq, verdict: entry.verdict }));
   const wallSource = hcsVerdicts
     ? `read live from HCS topic ${hcsTopicId} via the Hedera mirror node`
     : 'the desk\'s local mirror of the verdict log';
   const fs = desk.feeSchedule ?? {};
+
+  // The books: chain-read ledger entries when available, else the desk's
+  // local mirror. Totals are recomputed from the entries shown, so the
+  // numbers on the page are always the numbers in the table.
+  const ledgerRows = hcsLedger ?? (directory.ledger?.entries ?? []).map((s) => ({ seq: s.seq, entry: s.entry }));
+  const ledgerTotals = summarizeLedger(ledgerRows.map((r) => r.entry));
+  const ledgerSource = hcsLedger
+    ? `read live from HCS topic ${hcsTopicId} via the Hedera mirror node`
+    : 'the desk\'s local mirror of the ledger';
+  const ledgerTable = ledgerRows.length
+    ? `<table>
+<tr><th>HCS seq</th><th>Kind</th><th>Amount (HBAR)</th><th>Counterparty</th><th>Transaction</th><th>Note</th></tr>
+${[...ledgerRows].reverse().map(({ seq, entry: en }) => {
+        const sign = en.kind === 'conversion' ? '↔' : en.direction === 'in' ? '+' : '−';
+        return `<tr><td>${e(seq)}</td><td>${e(en.kind)}</td><td>${sign} ${e(formatHbar(en.amountTinybar))}</td><td>${en.counterparty ? `<code>${e(en.counterparty)}</code>` : '—'}</td><td>${en.txId ? txLink(en.txId) : '—'}</td><td>${e(en.note ?? '')}</td></tr>`;
+      }).join('\n')}
+</table>`
+    : '<p>No ledger entries yet. The books open with the first paid submission.</p>';
+  const convertedStat = ledgerTotals.convertedTinybar > 0
+    ? `\n  <div class="stat"><b>${e(formatHbar(ledgerTotals.convertedTinybar))} HBAR</b>converted to pool</div>`
+    : '';
 
   const filerRows = filers.length
     ? filers.map((f) => {
@@ -152,6 +180,15 @@ ${filerRows}
 <h2>Verdict wall</h2>
 <p>Every verdict the desk has issued, ${e(wallSource)}.</p>
 ${wallCards}
+
+<h2>Revenue &amp; cost ledger</h2>
+<p>The desk's public books for the demo period, ${e(ledgerSource)}. The desk earns metered x402 fees and pays its own way: first-pass bounties, and the Hedera network fees for publishing verdicts and moving money. Every amount below names the on-chain transaction it came from. (Each ledger entry's own publication fee, about 0.0001 HBAR, is not self-recorded; it is visible in the desk account's HashScan history.)</p>
+<div class="grid">
+  <div class="stat"><b>${e(formatHbar(ledgerTotals.earnedTinybar))} HBAR</b>earned (fees in)</div>
+  <div class="stat"><b>${e(formatHbar(ledgerTotals.spentTinybar))} HBAR</b>spent (bounties + network fees)</div>
+  <div class="stat"><b>${e(formatHbar(ledgerTotals.netTinybar))} HBAR</b>net</div>${convertedStat}
+</div>
+${ledgerTable}
 
 <footer>
 <p>Data: desk directory + filer records read from ENS + verdicts from ${e(wallSource)}. Machine-readable version: <a href="/api/directory">/api/directory</a>. Generated ${e(generatedAt)}.</p>

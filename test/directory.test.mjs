@@ -70,6 +70,8 @@ test('formatHbar renders tinybar without float error', () => {
   assert.equal(formatHbar(5_000_000), '0.05');
   assert.equal(formatHbar(10_000_000), '0.1');
   assert.equal(formatHbar(977_46530157), '977.46530157');
+  assert.equal(formatHbar(-11_010_000), '-0.1101');
+  assert.equal(formatHbar(-100_000_000), '-1');
 });
 
 const sampleDirectory = {
@@ -121,4 +123,35 @@ test('directory page prefers HCS-read verdicts and escapes everything', () => {
   assert.ok(!html.includes('<script>alert(1)</script>'));
   assert.ok(html.includes('&lt;script&gt;'));
   assert.equal(escapeHtml(`a&<b>"'`), 'a&amp;&lt;b&gt;&quot;&#39;');
+});
+
+test('directory page renders the revenue & cost ledger with totals and tx links', () => {
+  const withLedger = {
+    ...sampleDirectory,
+    ledger: {
+      entries: [
+        { seq: 2, ref: 'hcs:0.0.11710053:2', entry: { type: 'ledger', kind: 'fee-income', direction: 'in', amountTinybar: 100_000, counterparty: '0.0.11710041', txId: '0.0.7162784@1796285316.544342624', note: 'x402 submission fee' } },
+        { seq: 4, ref: 'hcs:0.0.11710053:4', entry: { type: 'ledger', kind: 'bounty-payout', direction: 'out', amountTinybar: 5_000_000, counterparty: '0.0.11710035', txId: '0.0.11682288@1796285343.691801165', note: 'first-pass bounty' } },
+        { seq: 5, ref: 'hcs:0.0.11710053:5', entry: { type: 'ledger', kind: 'network-fee', direction: 'out', amountTinybar: 10_937, counterparty: null, txId: '0.0.11682288@1796285345.000000000', note: 'verdict publication fee' } },
+      ],
+      totals: { earnedTinybar: 100_000, spentTinybar: 5_010_937, netTinybar: -4_910_937, convertedTinybar: 0, byKind: {} },
+    },
+  };
+  const html = renderDirectoryHtml({ directory: withLedger, hcsTopicId: '0.0.11710053' });
+  assert.match(html, /Revenue &amp; cost ledger/);
+  assert.match(html, /fee-income/);
+  assert.match(html, /bounty-payout/);
+  assert.match(html, /network-fee/);
+  assert.match(html, /\+ 0\.001/); // fee income, formatted with sign
+  assert.match(html, /− 0\.05/); // bounty out
+  assert.match(html, /-0\.04910937/); // negative net, sign-aware formatting
+  assert.match(html, /hashscan\.io\/testnet\/transaction\/1796285343\.691801165/); // payout tx linked
+  // Chain-read ledger wins over the local mirror and is labelled as such.
+  const chained = renderDirectoryHtml({
+    directory: withLedger,
+    hcsLedger: [{ seq: 9, entry: { type: 'ledger', kind: 'fee-income', direction: 'in', amountTinybar: 50_000, counterparty: '0.0.1', txId: null, note: 'from chain' } }],
+    hcsTopicId: '0.0.11710053',
+  });
+  assert.match(chained, /from chain/);
+  assert.ok(!chained.includes('first-pass bounty'));
 });

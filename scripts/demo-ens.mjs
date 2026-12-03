@@ -135,6 +135,20 @@ for (const f of directory.filers) {
 }
 expect(directory.verdicts.length === 3, 'all three verdicts are on the public wall');
 
+// Revenue & cost ledger: every filing booked its fee income to the same
+// public HCS topic; the two first passes booked their bounties and the
+// network fees the desk paid for its own inputs.
+console.log('--- ledger (written to the same HCS topic)');
+for (const { ref, entry } of directory.ledger.entries) {
+  console.log(`    ${entry.kind} ${entry.direction} ${entry.amountTinybar} tinybar tx=${entry.txId ?? '-'} (${ref})`);
+}
+const totals = directory.ledger.totals;
+console.log(`    totals: earned ${totals.earnedTinybar}, spent ${totals.spentTinybar}, net ${totals.netTinybar} tinybar`);
+expect(directory.ledger.entries.length >= 8, `ledger has entries for all three filings (got ${directory.ledger.entries.length})`);
+expect(totals.earnedTinybar === 250_000, 'ledger earned = 100,000 + 100,000 + 50,000 tinybar of fees');
+expect(totals.byKind['bounty-payout'] === 11_250_000, 'ledger booked both bounties: 5,000,000 + 6,250,000 tinybar');
+expect(totals.byKind['network-fee'] > 0, 'ledger booked the desk\'s own network fees as costs');
+
 server.close();
 console.log(failures === 0 ? '\nENS DEMO OK: pricing proven to come from ENS records on Sepolia, settled on Hedera testnet.' : `\nENS DEMO FAILED: ${failures} expectation(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

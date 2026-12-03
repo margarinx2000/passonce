@@ -3,12 +3,13 @@ import { loadEnv } from './config.mjs';
 import { Desk } from './desk.mjs';
 import { HttpFacilitator, MockFacilitator } from './facilitator.mjs';
 import { createVerdictLog } from './verdictlog.mjs';
+import { createLedgerLog } from './ledger.mjs';
 import { createPayout } from './payout.mjs';
 import { MemoryTierStore, EnsTierStore } from './tiers.mjs';
 import { createEnsClientForMode } from './ens-factory.mjs';
 import { createConverter } from './swap.mjs';
 import { renderDirectoryHtml } from './directory.mjs';
-import { fetchHcsVerdicts } from './hcsread.mjs';
+import { fetchHcsVerdicts, fetchHcsLedger } from './hcsread.mjs';
 import { publishedChecklist, checklistHash } from './checklist.mjs';
 import { FEE_SCHEDULE } from './fees.mjs';
 
@@ -76,6 +77,13 @@ export function buildDeskFromEnv(env) {
       operatorId: env.deskAccountId,
       operatorKey: env.deskPrivateKey,
     }),
+    // The revenue/cost ledger shares the verdict topic when one is
+    // configured (entries carry type 'ledger'), in-memory otherwise.
+    ledgerLog: createLedgerLog({
+      hcsTopicId: env.hcsTopicId,
+      operatorId: env.deskAccountId,
+      operatorKey: env.deskPrivateKey,
+    }),
     payout: createPayout({ mode: env.payoutMode, accountId: env.deskAccountId, privateKey: env.deskPrivateKey }),
     tierStore: buildTierStoreFromEnv(env),
     converter: createConverter(env),
@@ -125,15 +133,21 @@ export function createDeskServer(desk, { ensDeskName = '' } = {}) {
         // on the page — never silently.
         const hcsTopicId = desk.verdictLog.topicId ?? '';
         let hcsVerdicts;
+        let hcsLedger;
         if (hcsTopicId) {
           try {
             hcsVerdicts = await fetchHcsVerdicts(hcsTopicId);
           } catch {
             hcsVerdicts = undefined;
           }
+          try {
+            hcsLedger = await fetchHcsLedger(hcsTopicId);
+          } catch {
+            hcsLedger = undefined;
+          }
         }
         const html = renderDirectoryHtml({
-          directory, hcsVerdicts, hcsTopicId, ensDeskName,
+          directory, hcsVerdicts, hcsLedger, hcsTopicId, ensDeskName,
           generatedAt: new Date().toISOString(),
         });
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
