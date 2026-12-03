@@ -649,3 +649,23 @@ these exist, the corresponding legs run on their local mocks.
    gateway answers 401) and, for execution, a funded `BASE_DESK_PRIVATE_KEY`
    (Base Sepolia faucet assets suffice: `UNISWAP_CHAIN_ID=84532`). Base
    mainnet funding remains Mantri's step (MONEY-MAP.md step 3).
+
+## Repo published (3 Dec 2026)
+
+- **Repo:** https://github.com/margarinx2000/berkasbenar (public), pushed from
+  this workspace; remote `main` = `b55f7be` at first push (this section's own
+  commit follows on top).
+- **Secret scan (hard gate, run before the push):** all 48 tracked files were
+  scanned against the real `.env` values plus pattern checks (PEM blocks,
+  mnemonics, long hex near KEY/SECRET labels). Result: **clean.** None of the
+  private keys (desk, both filers, ENS owner, Base desk) and not the Uniswap
+  API key appear in any tracked file; `.env` is gitignored and untracked. The
+  only exact matches were public identifiers by design: testnet account and
+  topic IDs, the ENS name, public RPC/facilitator URLs, the operator's public
+  address, and published hashes (the checklist hash in this log; a keccak
+  empty-input constant in a unit test).
+- **Public rendering:** verified, the repo page returns HTTP 200 without
+  authentication and the README (including the Economic model section) renders.
+- **GitHub Pages:** NOT yet enabled. The shell's `gh` is unauthenticated, so
+  Pages (source: `docs/` on `main`, `.nojekyll` already in place) will be
+  switched on through the browser session instead.
