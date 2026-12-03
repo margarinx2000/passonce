@@ -72,10 +72,11 @@ export function reassembleTopicMessages(messages) {
 }
 
 /**
- * Fetch every verdict on a topic from the mirror node (paginated).
- * Returns [{ seq, verdict }] — only payloads shaped like desk verdicts.
+ * Fetch every JSON payload on a topic from the mirror node (paginated)
+ * and reassemble chunked messages. Returns [{ seq, payload }] for every
+ * payload that parsed as JSON, verdicts and ledger entries alike.
  */
-export async function fetchHcsVerdicts(topicId, { fetchImpl = fetch, mirrorBase = DEFAULT_MIRROR, maxPages = 25 } = {}) {
+export async function fetchTopicPayloads(topicId, { fetchImpl = fetch, mirrorBase = DEFAULT_MIRROR, maxPages = 25 } = {}) {
   if (!topicId) return [];
   const messages = [];
   let url = `${mirrorBase}/api/v1/topics/${topicId}/messages?order=asc&limit=100`;
@@ -87,7 +88,27 @@ export async function fetchHcsVerdicts(topicId, { fetchImpl = fetch, mirrorBase 
     const next = body.links?.next;
     url = next ? `${mirrorBase}${next}` : null;
   }
-  return reassembleTopicMessages(messages)
+  return reassembleTopicMessages(messages);
+}
+
+/**
+ * Fetch every verdict on a topic from the mirror node.
+ * Returns [{ seq, verdict }] — only payloads shaped like desk verdicts
+ * (ledger entries on the same topic are a different shape and skipped).
+ */
+export async function fetchHcsVerdicts(topicId, opts = {}) {
+  return (await fetchTopicPayloads(topicId, opts))
     .filter(({ payload }) => payload && typeof payload === 'object' && 'verdict' in payload && 'filerId' in payload)
     .map(({ seq, payload }) => ({ seq, verdict: payload }));
+}
+
+/**
+ * Fetch the desk's revenue/cost ledger from a topic.
+ * Returns [{ seq, entry }] — only payloads with type 'ledger'
+ * (see src/ledger.mjs), in sequence order.
+ */
+export async function fetchHcsLedger(topicId, opts = {}) {
+  return (await fetchTopicPayloads(topicId, opts))
+    .filter(({ payload }) => payload && typeof payload === 'object' && payload.type === 'ledger')
+    .map(({ seq, payload }) => ({ seq, entry: payload }));
 }

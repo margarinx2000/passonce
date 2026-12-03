@@ -21,7 +21,9 @@ import { parsePrivateKey } from './keys.mjs';
  *    USDC (0.0.429274) instead of HBAR is a later switch: it additionally
  *    needs token association on both accounts.
  *
- * Both expose: pay({ toAccountId, amountTinybar, memo }) -> { txId }
+ * Both expose: pay({ toAccountId, amountTinybar, memo }) -> { txId, feeTinybar }
+ * where feeTinybar is the network fee the desk paid for the transfer
+ * itself (its input cost, booked in the revenue/cost ledger).
  */
 
 export class MockPayout {
@@ -32,7 +34,7 @@ export class MockPayout {
   async pay({ toAccountId, amountTinybar, memo }) {
     const txId = `mock-payout-${this.payouts.length + 1}`;
     this.payouts.push({ txId, toAccountId, amountTinybar, memo });
-    return { txId };
+    return { txId, feeTinybar: 0 };
   }
 }
 
@@ -58,7 +60,15 @@ export class HederaPayout {
     if (receipt.status.toString() !== 'SUCCESS') {
       throw new Error(`bounty payout failed with status ${receipt.status.toString()}`);
     }
-    return { txId: tx.transactionId.toString() };
+    // Best-effort: what the desk paid in network fees for this transfer,
+    // booked as an input cost in the ledger. Never blocks the payout.
+    let feeTinybar;
+    try {
+      const record = await tx.getRecord(this.client);
+      const fee = record.transactionFee?.toTinybars?.();
+      feeTinybar = fee?.toNumber?.() ?? (fee != null ? Number(fee) : undefined);
+    } catch { /* fee unknown */ }
+    return { txId: tx.transactionId.toString(), feeTinybar };
   }
 }
 

@@ -17,7 +17,10 @@ import { parsePrivateKey } from './keys.mjs';
  *    testnet. Code-complete; it goes live when HCS_TOPIC_ID and the desk
  *    operator key are provided by the Day-1 gate (see BUILD-LOG.md).
  *
- * Both expose: append(verdict) -> { seq, ref }, entries() -> local mirror.
+ * Both expose: append(verdict) -> { seq, ref, txId, feeTinybar },
+ * entries() -> local mirror. feeTinybar is what the operator paid to
+ * publish the message (read back from the transaction record, best
+ * effort) — the desk's revenue/cost ledger books it as an input cost.
  */
 
 export class MemoryVerdictLog {
@@ -29,7 +32,7 @@ export class MemoryVerdictLog {
     const seq = this._entries.length + 1;
     const entry = { seq, ref: `memory-${seq}`, verdict, at: new Date().toISOString() };
     this._entries.push(entry);
-    return { seq, ref: entry.ref };
+    return { seq, ref: entry.ref, txId: entry.ref, feeTinybar: 0 };
   }
 
   entries() {
@@ -57,8 +60,19 @@ export class HcsVerdictLog {
     const receipt = await submit.getReceipt(this.client);
     const seq = receipt.topicSequenceNumber?.toNumber?.() ?? receipt.topicSequenceNumber;
     const ref = `hcs:${this.topicId}:${seq}`;
+    const txId = submit.transactionId.toString();
+    // Best-effort fee capture: the transaction record states what the
+    // operator (the desk) paid to publish this message. The ledger books
+    // it as an input cost; a record lookup failure must not lose the
+    // verdict itself, so the fee is simply absent then.
+    let feeTinybar;
+    try {
+      const record = await submit.getRecord(this.client);
+      const fee = record.transactionFee?.toTinybars?.();
+      feeTinybar = fee?.toNumber?.() ?? (fee != null ? Number(fee) : undefined);
+    } catch { /* fee unknown; the verdict is already on the topic */ }
     this._entries.push({ seq, ref, verdict, at: new Date().toISOString() });
-    return { seq, ref };
+    return { seq, ref, txId, feeTinybar };
   }
 
   entries() {
