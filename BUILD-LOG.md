@@ -118,6 +118,179 @@ Balances after the live run (mirror node):
 Still stubbed after the gate: ENS tier store (Day 2) and the Uniswap
 converter (Day 3), exactly as scheduled below.
 
+## Day 2 — 3 Dec 2026 (pulled forward from 4 Dec)
+
+### ENS leg: implemented in full, live run blocked on Sepolia funds
+
+Code (all in the working tree; see the environment note at the bottom):
+
+- `src/ens.mjs` — ENS client for the Sepolia LEGACY (ENSv1) deployment
+  (the fallback the design doc names: standard text records on Sepolia).
+  Official addresses from docs.ens.domains/learn/deployments: registry
+  `0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e`, registrar controller
+  `0xfb3cE5D01e0f33f41DbB39035dB9745962F1f968`, public resolver
+  `0xE99638b40E4Fff0129D56f03b55b6bbC4BBE49b5`. Built on viem: registry ->
+  resolver -> text() reads, setText writes, batched writes through the
+  resolver's multicall, subname creation, and the controller's
+  commit -> wait -> register flow (commitment simulated by eth_call
+  before any transaction is sent).
+- `src/tiers.mjs` — `EnsTierStore` is real now. `getRecord` reads
+  `berkasbenar.attempts` / `berkasbenar.first-passes` from the filer's
+  subname at submission time; a missing, partial or malformed record
+  throws `EnsRecordMissing` (no record, no pricing — the desk 500s rather
+  than guessing). `recordAttempt` writes both counters back in ONE
+  batched resolver transaction. `getDeskRules` reads the desk's rules
+  (`berkasbenar.checklist-hash`, `berkasbenar.fee-schedule`,
+  `berkasbenar.hcs-topic`, `berkasbenar.pool-token`) from the desk's
+  name; `assertDeskRules` throws when they are absent or diverge from
+  the running checklist/fee schedule.
+- Wiring: `TIER_MODE=ens` in config/server selects the ENS store (filer
+  ids map to `careful.` / `sloppy.` subnames of the desk name). The
+  server runs `assertDeskRules` before listening and exits fatally on a
+  mismatch. `Desk.directory()` awaits `allRecords()`.
+- `scripts/setup-ens.mjs` — idempotent registration + publication:
+  funds gate, name registration, subnames, desk rules, initial filer
+  records, read-back + boot check. `scripts/demo-ens.mjs` — the full
+  spine with ENS active: desk rules read from ENS, careful seeded to
+  {2, 2} (standard), sloppy rejected, careful first-pass at standard
+  pricing, ENS record flips to {3, 3} (trusted), second careful filing
+  repriced by the ENS-read tier (fee 50,000, bounty 6,250,000 tinybar).
+- Tests: `test/tiers.test.mjs` adds 11 tests against a fake ENS client
+  (record parsing, loud refusal on missing/partial/malformed records,
+  write-back, directory listing, desk-rules match/mismatch). Suite:
+  21/21 pass.
+
+Verified by free on-chain reads (no funds needed): `berkasbenar` is
+available on Sepolia; 1-year rent is 3,125,000,000,003,490 wei
+(~0.003125 ETH); minCommitmentAge is 60 s; the throwaway ENS owner
+wallet is `0x3856bcd76E8DE9d224Fd6D7c5c2462283Cc3DC53` (key in `.env`
+only, referenced by name: ENS_OWNER_PRIVATE_KEY).
+
+BLOCKER — the wallet holds 0 Sepolia ETH and no faucet route works from
+this VM, so nothing is registered yet and the live ENS proof has NOT
+run. `node scripts/setup-ens.mjs` stops at its funds gate with exactly
+this message (exit 2). Faucet routes tried from this environment:
+
+- pk910 PoW faucet (sepolia-faucet.pk910.de): protocol fully mapped
+  (POST /api/startSession -> WS /ws/pow CryptoNight mining ->
+  /api/claimReward), but session start requires a token from pk910's
+  custom captcha — an obfuscated browser-fingerprint challenge served
+  as eval'd JS. It cannot be produced from a CLI-only sandbox (and the
+  challenge text explicitly asks faucet farmers to stop).
+- RockX (403 from this IP), Stakely (reCAPTCHA), Ankr (403),
+  sepoliafaucet.com / Alchemy (sign-in wall), GetBlock (login +
+  Turnstile), Chainstack (faucet page gone), BlastAPI (service
+  discontinued), Chainlink (interactive wallet-connect flow only),
+  QuickNode (requires the destination address to already hold mainnet
+  ETH — a fresh throwaway wallet has none).
+
+Unblock path: fund `0x3856bcd76E8DE9d224Fd6D7c5c2462283Cc3DC53` with
+~0.02 Sepolia ETH from any browser session (pk910 mining takes a few
+minutes in a real browser), then run `node scripts/setup-ens.mjs` and
+`node scripts/demo-ens.mjs`. No mainnet, no real money involved.
+
+### Live run — 3 Dec 2026 (later session): wallet funded, registration
+### proven impossible on the Sepolia legacy deployment
+
+The wallet was funded with exactly 0.05 Sepolia ETH (faucet tx
+`0x2e78b5c0bfbc1951a27b90e4c5aaabe6b0a59367f0455228f28e15fdfa71cbd7`,
+receipt success, balance verified by RPC read). `setup-ens.mjs` then
+ran past its funds gate — and the run found two client bugs and one
+hard external blocker.
+
+Bug 1 (fixed, `src/ens.mjs`): the client encoded the OLD
+`Registration` struct (`bool reverseRecord`, `uint16
+ownerControlledFuses`). The controller actually deployed at
+`0xfb3cE5D0…` (Sourcify-verified ETHRegistrarController, solc 0.8.26)
+uses `uint8 reverseRecord` and a trailing `bytes32 referrer`, first
+field `label`. The wrong struct produced a wrong function selector,
+so the `makeCommitment` eth_call reverted with empty data before any
+transaction. Struct corrected to the deployed ABI.
+
+Bug 2 (fixed, `src/ens.mjs`): the fixed wall-clock sleep after commit
+(minAge + 5 s, then + 30 s) lost the race twice — `register` reverted
+`CommitmentTooNew` (error 0x74480cc9; decoded args showed only 48 s
+elapsed on-chain against the 60 s minimum) because the public RPC's
+chain head lags wall-clock. The sleep is now a poll of the SAME RPC's
+head block timestamp until the commitment is provably ripe.
+
+Hard blocker (external, definitive): with a ripe commitment in place,
+`register` reverts with EMPTY revert data inside `base.register` —
+the base registrar's `onlyController` bare require. Direct state
+reads (cross-checked on two independent publicnode endpoints):
+
+- `controllers(0xfb3cE5D0…)` on the base registrar
+  `0x57f1887a8BF19b14fC0dF6Fd9B2acc9Af147eA85` (Sourcify-verified
+  BaseRegistrarImplementation) returns **false**: the documented
+  Sepolia legacy controller was never authorized on the base
+  registrar, so its `register()` can never succeed.
+- The controller's own constructor args (creation tx
+  `0x2bc4c5ab8175159797f871b406374e6250bdfadb50679f12a1898700c9ec83a4`)
+  confirm base = `0x57f1887a…`, minCommitmentAge 60, maxCommitmentAge
+  86400, reverse registrar `0xA0a1AbcD…` — the wiring gap is in the
+  deployment, not in this client.
+- The base registrar's `owner()` is `0xf2ece44980778966b8a0FccB3A9E339440f6e045`
+  (the ENSv2 ETHRenewerV1 contract); only that owner could call
+  `addController`. No user-side route exists.
+- No fallback TLD either: the legacy registry's `test` node owner is
+  the zero address (no FIFS registrar on this deployment).
+
+State after the attempts: 4 commit transactions broadcast and mined
+from the ENS wallet (nonces 0–3, one per attempt); every `register`
+failed at pre-broadcast simulation, so no register tx was ever sent;
+`berkasbenar.eth` remains unregistered (registry owner = zero
+address, verified); wallet balance 49999999989270790 wei. Because the
+registration cannot happen, `scripts/demo-ens.mjs` could NOT run —
+the full ENS+Hedera spine remains proven only against the fake ENS
+client in tests (21/21 pass, re-run after the fixes above).
+
+Data-integrity note: wide-range `eth_getLogs` queries through this
+sandbox's publicnode route returned fabricated entries (transaction
+hashes that do not exist on Sepolia). Every conclusion above rests on
+direct state reads cross-checked across two endpoints plus Sourcify,
+never on log scans.
+
+Decision needed (not taken here): the live ENS proof needs a
+different substrate — (a) the ENSv2 Sepolia registrar (names live in
+the v2 registry `0xd4ebcbbd…`; ens.mjs/tiers.mjs would need rework),
+(b) a mainnet ENS name (~$8, Mantri's confirmation per MONEY-MAP), or
+(c) keep the leg as implemented-and-tested code with the live run
+documented as blocked by the ENS testnet deployment itself.
+
+### HCS-14: interface stub only — tooling blocked, nothing registered
+
+`src/hcs14.mjs` defines the identity-provider interface the desk will
+consume and throws `Hcs14NotConfigured`. The reference tooling
+(@hashgraphonline/standards-sdk) could not be installed in this
+environment: npm extraction corrupted repeatedly (tar EPERM errors,
+0-byte files) and the sandbox's exec write gate (below) prevents a
+clean retry. No UAIDs were derived or registered, and no look-alike
+identifiers were hand-rolled. When the SDK installs cleanly, wire its
+HCS-14 UAID builder behind `createHcs14IdentityProvider`.
+
+### Environment note (3 Dec, this session)
+
+Mid-session the sandbox began denying ALL exec-side file writes
+(EPERM on open() for writes: git object writes, npm logs, tar
+extraction, plain node writeFileSync — reads unaffected; the file
+tools used to author these changes operate outside that gate). Two
+consequences: (1) the standards-sdk install above; (2) the Day-2
+commits could not be created from this session. The changes are in the
+working tree; the intended commit sequence is:
+
+1. feat: ENS client for Sepolia (viem) and a real EnsTierStore
+   (src/ens.mjs, src/tiers.mjs, package.json, package-lock.json)
+2. feat: TIER_MODE=ens wiring with a boot-time ENS rules check
+   (src/config.mjs, src/server.mjs, src/desk.mjs)
+3. test: EnsTierStore read/write/fallback behavior (test/tiers.test.mjs)
+4. feat: ENS setup + ENS-active live demo scripts; HCS-14 interface stub
+   (scripts/setup-ens.mjs, scripts/demo-ens.mjs, src/hcs14.mjs,
+   .env.example)
+5. docs: build log Day-2 section (BUILD-LOG.md)
+
+Still stubbed after Day 2: the Uniswap converter (Day 3, as scheduled)
+and HCS-14 (above).
+
 ## What the live Day-1 gate must provide
 
 The code reads everything below from `.env` (mode 600, gitignored). Until
