@@ -13,13 +13,35 @@ schedule. The integration lives in `src/swap.mjs`
 - The client and converter are implemented against the published OpenAPI
   spec and covered by unit tests (fake fetch/client/executor), including
   the full check_approval -> quote -> swap sequence and the error paths.
-- The live boundary is proven: our own code path was run against the real
-  gateway (`node scripts/quote-uniswap.mjs`).
-- **No live quote or swap has been executed, because this project holds
-  no Trading API key.** Key creation is a developer-dashboard account
-  step; until a key exists in `.env` (`UNISWAP_API_KEY`), every request
-  is refused at the auth boundary described below. We did not fake a
-  swap, a quote, or a tx hash anywhere in this repo.
+- The project was renamed from BerkasBenar to PassOnce on 3 Dec 2026
+  (an international competition, so an English name). The API key below
+  predates the rename and still carries the old project name.
+- A Uniswap Developer Platform API key named "BerkasBenar" was created
+  on 3 Dec 2026 under margarinx2000@gmail.com and lives in `.env`
+  (`UNISWAP_API_KEY`). The key value is not printed anywhere in this
+  repo.
+- **A real swap has been executed on Base mainnet.** On 3 Dec 2026 the
+  desk wallet swapped 0.0012 ETH for 1.887432 USDC through the Trading
+  API (routing CLASSIC, via the Universal Router): swap tx
+  `0xd65cd82fcf39d61ab0feb96aec12039c085bc531b4a2cda2607aa33b64d85819`.
+  Two preparation transactions came first: wrapping ETH to WETH (tx
+  `0xc0044c7d7d633b95312d38354b1060b2cfedf88804d6eee091f555ffebc105de`)
+  and setting the Permit2 allowance for the Universal Router manually
+  (tx `0xe2bd919e62ae99e301229620b6428c5e560e85afe126515912bdfc0d556087a7`).
+- The swap took three attempts, and the two reverts taught us things
+  worth recording as feedback:
+  1. The API's swap spends WETH, not native ETH. Our first attempt
+     reverted because the wallet held native ETH; wrapping first fixed
+     it. Nothing in the quote response flagged that the input balance
+     had to be the wrapped token.
+  2. `/check_approval` covers only the ERC20 -> Permit2 leg. The
+     Permit2 -> Universal Router allowance was still zero and reverted
+     the second attempt; we set it by hand. After `/check_approval`
+     returns, the approval story reads as complete; in the CLASSIC
+     path it is one of two allowances.
+- Remaining Uniswap prize requirement: the Developer Feedback Form at
+  https://developers.uniswap.org/hackathon-feedback, to be completed
+  at submission time, linking this file.
 
 ## What worked well
 
@@ -80,11 +102,12 @@ schedule. The integration lives in `src/swap.mjs`
    header is required is never stated outright. When a request fails,
    nothing in the response says a header was the problem.
 
-## What we would do with a key (already wired)
+## Running the leg
 
-`CONVERTER_MODE=uniswap` + `UNISWAP_API_KEY` in `.env` turns the leg
+`CONVERTER_MODE=uniswap` + `UNISWAP_API_KEY` in `.env` runs the leg
 live with no code changes: `scripts/quote-uniswap.mjs` quotes WETH ->
 USDC, and with `BASE_DESK_PRIVATE_KEY` set, `UniswapConverter` executes
-check_approval -> quote -> swap and records the tx hash. Setting
-`UNISWAP_CHAIN_ID=84532` runs the identical path on Base Sepolia, so
-the first live run needs no real funds.
+check_approval -> quote -> swap and records the tx hash. The Base
+mainnet swap recorded in the status section above ran through exactly
+this path. Setting `UNISWAP_CHAIN_ID=84532` runs the identical path on
+Base Sepolia.
